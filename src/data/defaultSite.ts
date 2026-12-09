@@ -483,7 +483,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   footer: {
     tagline:
       'Built off-grid on Palawan Island. Operating hospitality commerce, regulatory execution, and open-source data security systems between Palawan and Vietnam.',
-    copyrightText: '© 2026 merQato.digital · David. All rights reserved.',
+    copyrightText: '© 2026 merQato.digital. All rights reserved.',
     regulatoryDisclaimer:
       'Regulatory & Field Disclaimer: Articles regarding DENR Environmental Compliance Certificates (ECC), LGU permitting, SEC registration, BIR compliance, and solar microgrid builds document firsthand operational experience in the Philippines and do not constitute formal legal, tax, or licensed engineering advice.',
     privacyNotice:
