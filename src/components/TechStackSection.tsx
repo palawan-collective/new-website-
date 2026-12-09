@@ -102,7 +102,8 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
             <div className="mt-2 w-7 h-[3px] bg-[#9A1414]" aria-hidden="true" />
           </div>
 
-          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 items-stretch">
+          {/* 8 platforms: 2-up on mobile, 4-up from tablet so card sizes stay uniform */}
+          <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-2.5 items-stretch">
             {visiblePlatforms.map((item, idx) => (
               <motion.div
                 key={item.id}

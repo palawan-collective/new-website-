@@ -376,6 +376,27 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         description: 'Additional coding, agents and experimentation.',
         logoPreset: 'grok',
       },
+      {
+        id: 'ai-medgemma',
+        name: 'MedGemma 2',
+        subtitle: 'HEALTH · MEDICAL ICM',
+        description: 'Google open models for medical and health applications.',
+        logoPreset: 'medgemma',
+      },
+      {
+        id: 'ai-inkling',
+        name: 'Inkling',
+        subtitle: 'THINKING MACHINES',
+        description: 'Flagship model from Thinking Machines for deep reasoning and agentic work.',
+        logoPreset: 'inkling',
+      },
+      {
+        id: 'ai-mistral',
+        name: 'Mistral',
+        subtitle: 'MISTRAL LARGE · CODE',
+        description: 'Enterprise-grade models for coding, reasoning and private deployment.',
+        logoPreset: 'mistral',
+      },
     ],
     automations: [
       {

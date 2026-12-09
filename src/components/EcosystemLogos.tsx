@@ -35,6 +35,47 @@ export const GrokLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-
   </svg>
 );
 
+export const MedGemmaLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  // Gemma sparkle with a medical-cross cutout at its center (no official
+  // MedGemma mark in icon sets; adapted from the Gemma sparkle).
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81ZM10.9 8.6h2.2v2.3h2.3v2.2h-2.3v2.3h-2.2v-2.3H8.6v-2.2h2.3Z"
+    />
+  </svg>
+);
+
+export const InklingLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  // Inkling's organic blob mark with its oval hole. The red Thinking
+  // Machines circle from the brand art is intentionally not used.
+  <svg viewBox="0 0 100 100" fill="currentColor" className={className} aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M56 4C70 2 84 8 91 20C98 32 96 44 92 56C97 68 94 84 82 92C68 101 48 100 34 94C20 88 10 78 12 66C13 58 19 54 20 46C21 36 28 20 42 11C47 7 51 5 56 4ZM47.7 44.6A15 11 -18 1 0 76.3 35.4A15 11 -18 1 0 47.7 44.6Z"
+    />
+  </svg>
+);
+
+export const MistralLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  // Official pixel-M mark (Simple Icons, CC0) in Mistral's brand gradient.
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <defs>
+      <linearGradient id="mistral-brand-gradient" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#FFD800" />
+        <stop offset="52%" stopColor="#FF8205" />
+        <stop offset="100%" stopColor="#E10500" />
+      </linearGradient>
+    </defs>
+    <path
+      fill="url(#mistral-brand-gradient)"
+      d="M17.143 3.429v3.428h-3.429v3.429h-3.428V6.857H6.857V3.43H3.43v13.714H0v3.428h10.286v-3.428H6.857v-3.429h3.429v3.429h3.429v-3.429h3.428v3.429h-3.428v3.428H24v-3.428h-3.43V3.429z"
+    />
+  </svg>
+);
+
 export const HermesAgentLogo: React.FC<{ className?: string; themeAdaptive?: boolean }> = ({
   className = 'w-14 h-12',
   themeAdaptive = false,
@@ -155,6 +196,9 @@ export const LOGO_PRESET_OPTIONS: { value: EcosystemLogoPreset; label: string }[
   { value: 'gemini', label: 'Gemini' },
   { value: 'deepseek', label: 'DeepSeek' },
   { value: 'grok', label: 'Grok' },
+  { value: 'medgemma', label: 'MedGemma 2' },
+  { value: 'inkling', label: 'Inkling' },
+  { value: 'mistral', label: 'Mistral' },
   { value: 'hermes', label: 'Hermes Agent' },
   { value: 'coolify', label: 'Coolify Badge' },
   { value: 'cloudflare', label: 'Cloudflare' },
@@ -183,6 +227,12 @@ export function renderEcosystemLogo(
       return <DeepSeekLogo className={className} />;
     case 'grok':
       return <GrokLogo className={className} />;
+    case 'medgemma':
+      return <MedGemmaLogo className={className} />;
+    case 'inkling':
+      return <InklingLogo className={className} />;
+    case 'mistral':
+      return <MistralLogo className={className} />;
     case 'hermes':
       return <HermesAgentLogo className={className} themeAdaptive={themeAdaptive} />;
     case 'coolify':

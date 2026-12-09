@@ -28,8 +28,11 @@ import { WorldClockBar } from './components/WorldClockBar';
 import { CATEGORY_LABELS, DEFAULT_SITE_CONFIG } from './data/defaultSite';
 import { SiteConfig, StoryCategory } from './types/site';
 
-const SITE_CONFIG_STORAGE_KEY = 'merqato_site_config_v2';
+const SITE_CONFIG_STORAGE_KEY = 'merqato_site_config_v3';
+const LEGACY_SITE_CONFIG_STORAGE_KEY = 'merqato_site_config_v2';
 const THEME_STORAGE_KEY = 'merqato_theme_mode_v1';
+/** Default platform ids added after the v2 config format; merged in once on v2 -> v3 migration. */
+const NEW_PLATFORM_IDS = ['ai-medgemma', 'ai-inkling', 'ai-mistral'];
 
 function replaceLegacyAiTerm(value: string): string {
   return value.replace(/\bAI\b/g, 'ICM (Interpretable Context Methodology)');
@@ -37,19 +40,32 @@ function replaceLegacyAiTerm(value: string): string {
 
 function loadInitialConfig(): SiteConfig {
   try {
-    const raw = localStorage.getItem(SITE_CONFIG_STORAGE_KEY);
+    const rawCurrent = localStorage.getItem(SITE_CONFIG_STORAGE_KEY);
+    const rawLegacy = rawCurrent ? null : localStorage.getItem(LEGACY_SITE_CONFIG_STORAGE_KEY);
+    const raw = rawCurrent ?? rawLegacy;
     if (!raw) return DEFAULT_SITE_CONFIG;
     const parsed = JSON.parse(raw) as Partial<SiteConfig>;
     const rawStack = { ...DEFAULT_SITE_CONFIG.techStack, ...parsed.techStack };
+    const migratedPlatforms = rawStack.aiPlatforms.map((item) => ({
+      ...item,
+      subtitle: item.subtitle.replace(/\bAI\b/g, 'ICM'),
+      description: replaceLegacyAiTerm(item.description),
+      enabled: item.enabled ?? true,
+    }));
+    // One-time v2 -> v3 migration: add newly-shipped default platforms the
+    // saved v2 config predates (later deletions in v3 are respected).
+    if (rawLegacy) {
+      const presentIds = new Set(migratedPlatforms.map((item) => item.id));
+      for (const def of DEFAULT_SITE_CONFIG.techStack.aiPlatforms) {
+        if (NEW_PLATFORM_IDS.includes(def.id) && !presentIds.has(def.id)) {
+          migratedPlatforms.push({ ...def, enabled: def.enabled ?? true });
+        }
+      }
+    }
     const migratedStack = {
       ...rawStack,
       bannerText: replaceLegacyAiTerm(rawStack.bannerText),
-      aiPlatforms: rawStack.aiPlatforms.map((item) => ({
-        ...item,
-        subtitle: item.subtitle.replace(/\bAI\b/g, 'ICM'),
-        description: replaceLegacyAiTerm(item.description),
-        enabled: item.enabled ?? true,
-      })),
+      aiPlatforms: migratedPlatforms,
       automations: rawStack.automations.map((item) => ({
         ...item,
         description: replaceLegacyAiTerm(item.description),
