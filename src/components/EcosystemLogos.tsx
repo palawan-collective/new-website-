@@ -35,16 +35,42 @@ export const GrokLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-
   </svg>
 );
 
-export const HermesAgentLogo: React.FC<{ className?: string }> = ({ className = 'w-14 h-12' }) => (
-  // Transparent PNG line art. Callers add `dark:invert` on the site so the
-  // black artwork stays visible on dark cards without an opaque tile.
-  <img
-    src="/assets/logos/hermes-agent.png"
-    alt="Hermes Agent"
-    referrerPolicy="no-referrer"
-    className={`${className} object-contain`}
-  />
-);
+export const HermesAgentLogo: React.FC<{ className?: string; themeAdaptive?: boolean }> = ({
+  className = 'w-14 h-12',
+  themeAdaptive = false,
+}) => {
+  // Theme pair generated from the original artwork (cropped to its alpha
+  // bbox, 3x Lanczos): light = original tones; dark = cream #E8DFC8 with
+  // luminance mapped to alpha, so the hair, shading and eye detail stay
+  // crisp and smooth when zoomed instead of a blurry inverted raster.
+  // Admin previews pass themeAdaptive=false and always show the light art.
+  if (!themeAdaptive) {
+    return (
+      <img
+        src="/assets/logos/hermes-agent-light.png"
+        alt="Hermes Agent"
+        referrerPolicy="no-referrer"
+        className={`${className} object-contain`}
+      />
+    );
+  }
+  return (
+    <span className={`inline-flex shrink-0 ${className}`}>
+      <img
+        src="/assets/logos/hermes-agent-light.png"
+        alt=""
+        referrerPolicy="no-referrer"
+        className="h-full w-full object-contain dark:hidden"
+      />
+      <img
+        src="/assets/logos/hermes-agent-dark.png"
+        alt="Hermes Agent"
+        referrerPolicy="no-referrer"
+        className="hidden h-full w-full object-contain dark:block"
+      />
+    </span>
+  );
+};
 
 export const CoolifyLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -141,7 +167,11 @@ export const LOGO_PRESET_OPTIONS: { value: EcosystemLogoPreset; label: string }[
   { value: 'generic', label: 'Generic Grid Icon' },
 ];
 
-export function renderEcosystemLogo(preset: EcosystemLogoPreset, className?: string): React.ReactNode {
+export function renderEcosystemLogo(
+  preset: EcosystemLogoPreset,
+  className?: string,
+  themeAdaptive = false,
+): React.ReactNode {
   switch (preset) {
     case 'openai':
       return <OpenAILogo className={className} />;
@@ -154,7 +184,7 @@ export function renderEcosystemLogo(preset: EcosystemLogoPreset, className?: str
     case 'grok':
       return <GrokLogo className={className} />;
     case 'hermes':
-      return <HermesAgentLogo className={className} />;
+      return <HermesAgentLogo className={className} themeAdaptive={themeAdaptive} />;
     case 'coolify':
       return <CoolifyLogo className={className} />;
     case 'cloudflare':

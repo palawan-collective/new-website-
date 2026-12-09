@@ -126,7 +126,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                       />
                     ) : (
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center text-[#141414] dark:text-[#E8DFC8]">
-                        {renderEcosystemLogo(item.logoPreset, 'h-6 w-6')}
+                        {renderEcosystemLogo(item.logoPreset, 'h-6 w-6', true)}
                       </span>
                     )}
                     <span className="font-sans text-[15px] font-bold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
@@ -182,11 +182,8 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                         referrerPolicy="no-referrer"
                         className="max-h-14 max-w-full object-contain"
                       />
-                    ) : item.logoPreset === 'hermes' ? (
-                      // Transparent black line art: invert in dark mode instead of an opaque tile
-                      renderEcosystemLogo('hermes', 'h-12 w-auto dark:invert')
                     ) : (
-                      renderEcosystemLogo(item.logoPreset, 'h-11 w-11')
+                      renderEcosystemLogo(item.logoPreset, 'h-11 w-11', true)
                     )}
                   </div>
                   <span className="mt-1 font-sans text-[13px] font-extrabold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
@@ -239,7 +236,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                         className="max-h-10 max-w-full object-contain"
                       />
                     ) : (
-                      renderEcosystemLogo(item.logoPreset, 'h-9 w-9')
+                      renderEcosystemLogo(item.logoPreset, 'h-9 w-9', true)
                     )}
                   </div>
                   <span className="font-sans text-[13px] font-bold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
