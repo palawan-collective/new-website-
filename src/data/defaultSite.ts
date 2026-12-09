@@ -325,7 +325,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   clock: {
     enabled: true,
     hour12: true,
-    showSeconds: true,
+    displaySeconds: false,
     zones: [
       { id: 'tz-palawan', label: 'Palawan Island', timeZone: 'Asia/Manila' },
       { id: 'tz-london', label: 'London', timeZone: 'Europe/London' },

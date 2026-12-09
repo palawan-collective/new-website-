@@ -51,7 +51,7 @@ export interface TimeZoneEntry {
 export interface ClockConfig {
   enabled: boolean;
   hour12: boolean;
-  showSeconds: boolean;
+  displaySeconds: boolean;
   zones: TimeZoneEntry[];
 }
 
