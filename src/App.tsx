@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { AdminBackoffice } from './components/AdminBackoffice';
 import { BrandMark, GoldenArcBackdrop } from './components/BrandMark';
-import { EditorialIllustration } from './components/EditorialIllustrations';
 import { StoryPage } from './components/StoryPage';
 import { storyCovers, storyPath } from './data/storyCovers';
 import { SocialPlatformIcon } from './components/SocialIcons';
@@ -396,11 +395,17 @@ export default function App() {
                     </span>
                   </div>
 
-                  <div className="mt-5">
-                    <EditorialIllustration
-                      kind="fingerprint-security"
-                      paperMode={!isDark}
-                      className="w-full h-auto"
+                  <div className="mt-5 overflow-hidden bg-[#F5F0E6]">
+                    <motion.img
+                      src="/assets/field-notes/sovereign-fingerprint.webp"
+                      alt="A hand lifts a translucent sheet bearing a crimson fingerprint from a stack of field records."
+                      width={1200}
+                      height={590}
+                      fetchPriority="high"
+                      initial={prefersReducedMotion ? false : { scale: 1.055 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 1.2, ease: 'easeOut' }}
+                      className="block h-auto w-full"
                     />
                   </div>
 
@@ -442,12 +447,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* ICM diagram — demoted from hero centerpiece to a strip below the grid */}
-            <div className="mt-10 sm:mt-12 mx-auto w-full max-w-[480px]">
-              <p className="flex items-baseline justify-between gap-4 pb-2.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#161513] dark:text-[#E8DFC8]">
-                <span>How ICM works</span>
-                <span className="text-[#6D6456] dark:text-[#8F8674]">Context → ICM → Automate</span>
-              </p>
+            <div className="mt-10 sm:mt-12 mx-auto w-full max-w-4xl">
               <SovereignMotionDiagram />
             </div>
 
