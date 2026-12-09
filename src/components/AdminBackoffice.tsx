@@ -444,7 +444,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                             <button
                               type="button"
                               onClick={() => handleDeleteStory(story.id)}
-                              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-[#C41414] text-white cursor-pointer"
+                              className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-[#D6001C] text-white cursor-pointer"
                             >
                               Confirm Delete
                             </button>
@@ -460,7 +460,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(story.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#2D3340] hover:border-[#C41414] text-[#B8AE99] hover:text-[#C41414] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#2D3340] hover:border-[#D6001C] text-[#B8AE99] hover:text-[#D6001C] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Delete</span>
@@ -491,7 +491,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
               </div>
 
               {storyError && (
-                <div className="rounded-md border border-[#C41414]/60 bg-[#C41414]/15 px-3 py-2 text-xs text-[#F5EFE2]">
+                <div className="rounded-md border border-[#D6001C]/60 bg-[#D6001C]/15 px-3 py-2 text-xs text-[#F5EFE2]">
                   {storyError}
                 </div>
               )}
@@ -735,7 +735,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                         const next = editingStory.fieldNotes.filter((_, i) => i !== idx);
                         setEditingStory({ ...editingStory, fieldNotes: next });
                       }}
-                      className="sm:col-span-1 text-xs text-[#9E9482] hover:text-[#C41414] cursor-pointer"
+                      className="sm:col-span-1 text-xs text-[#9E9482] hover:text-[#D6001C] cursor-pointer"
                       aria-label="Remove row"
                     >
                       ✕
@@ -865,7 +865,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                       <button
                         type="button"
                         onClick={() => removeNavLink(link.id)}
-                        className="sm:col-span-1 inline-flex justify-center p-2 text-[#9E9482] hover:text-[#C41414] cursor-pointer"
+                        className="sm:col-span-1 inline-flex justify-center p-2 text-[#9E9482] hover:text-[#D6001C] cursor-pointer"
                         aria-label="Delete nav link"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1082,7 +1082,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                       <button
                         type="button"
                         onClick={() => removeSiteLink(site.id)}
-                        className="sm:col-span-1 inline-flex justify-center p-1.5 text-[#9E9482] hover:text-[#C41414] cursor-pointer"
+                        className="sm:col-span-1 inline-flex justify-center p-1.5 text-[#9E9482] hover:text-[#D6001C] cursor-pointer"
                         aria-label="Remove site"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1216,7 +1216,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                 </button>
               </div>
 
-              <div className="p-5 rounded-lg border border-[#C41414]/40 bg-[#080808] flex flex-wrap items-center justify-between gap-4">
+              <div className="p-5 rounded-lg border border-[#D6001C]/40 bg-[#080808] flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h3 className="font-display text-xl font-semibold text-[#E8DFC8]">
                     Reset to Default Site Content
@@ -1231,7 +1231,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                     <button
                       type="button"
                       onClick={handleResetAll}
-                      className="px-4 py-2 text-xs font-medium rounded-md bg-[#C41414] text-white cursor-pointer"
+                      className="px-4 py-2 text-xs font-medium rounded-md bg-[#D6001C] text-white cursor-pointer"
                     >
                       Confirm Reset All
                     </button>
@@ -1247,7 +1247,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmReset(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md border border-[#C41414]/60 text-[#C41414] hover:bg-[#C41414]/15 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md border border-[#D6001C]/60 text-[#D6001C] hover:bg-[#D6001C]/15 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Reset Everything</span>

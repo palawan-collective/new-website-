@@ -14,11 +14,11 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ className = 'w-9 h-6' }) =
       aria-hidden="true"
     >
       {/* Left bar */}
-      <path d="M4 10H28L56 62H38L16 22H4V10Z" fill="#C41414" />
+      <path d="M4 10H28L56 62H38L16 22H4V10Z" fill="#D6001C" />
       {/* Middle bar */}
-      <path d="M34 10H54L82 62H64L42 22H34V10Z" fill="#C41414" />
+      <path d="M34 10H54L82 62H64L42 22H34V10Z" fill="#D6001C" />
       {/* Right bar with foot */}
-      <path d="M62 10H82L104 50H116V62H92L70 22H62V10Z" fill="#C41414" />
+      <path d="M62 10H82L104 50H116V62H92L70 22H62V10Z" fill="#D6001C" />
     </svg>
   );
 };
@@ -56,7 +56,7 @@ export const GoldenArcBackdrop: React.FC = () => {
       />
       <path
         d="M270 405 C 450 352, 660 272, 900 112"
-        stroke="#C41414"
+        stroke="#D6001C"
         strokeOpacity="0.32"
         strokeWidth="1"
         strokeDasharray="2 9"

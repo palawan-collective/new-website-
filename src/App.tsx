@@ -19,7 +19,8 @@ import {
 import { AdminBackoffice } from './components/AdminBackoffice';
 import { BrandMark, GoldenArcBackdrop } from './components/BrandMark';
 import { EditorialIllustration } from './components/EditorialIllustrations';
-import { EssayModal } from './components/EssayModal';
+import { StoryPage } from './components/StoryPage';
+import { storyCovers, storyPath } from './data/storyCovers';
 import { SocialPlatformIcon } from './components/SocialIcons';
 import { SovereignMotionDiagram } from './components/SovereignMotionDiagram';
 import { TechStackSection } from './components/TechStackSection';
@@ -118,7 +119,6 @@ export default function App() {
   const [activeCategory, setActiveCategory] = useState<StoryCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
-  const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
   const [rssOpen, setRssOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -164,15 +164,31 @@ export default function App() {
     });
   }, [sortedStories, activeCategory, searchQuery]);
 
-  const selectedIndex = useMemo(
-    () => filteredStories.findIndex((s) => s.id === selectedStoryId),
-    [filteredStories, selectedStoryId]
-  );
-
-  const selectedStory = selectedIndex >= 0 ? filteredStories[selectedIndex] : null;
   const visibleSocials = siteConfig.footer.socials.filter((s) => s.enabled && s.url.trim());
   const isDark = theme === 'dark';
   const prefersReducedMotion = useReducedMotion();
+
+  const storySegment = window.location.pathname.match(/^\/stories\/([^/]+)\/?$/)?.[1];
+  if (storySegment) {
+    const stories = [...siteConfig.stories].sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+    const index = stories.findIndex((story) => encodeURIComponent(story.id) === storySegment);
+    if (index < 0) {
+      return (
+        <main className="max-w-3xl mx-auto p-8">
+          <h1 className="font-display text-4xl mb-4">Story not found</h1>
+          <a className="underline" href="/#timeline">Back to Field Notes</a>
+        </main>
+      );
+    }
+    return (
+      <StoryPage
+        story={stories[index]}
+        defaultPaperMode={!isDark}
+        newerStory={stories[index - 1]}
+        olderStory={stories[index + 1]}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F5F0E6] text-[#161513] dark:bg-[#080808] dark:text-[#E8DFC8] flex flex-col transition-colors duration-200">
@@ -187,7 +203,7 @@ export default function App() {
             <BrandMark className="w-7 h-4 sm:w-8 sm:h-5" />
             <span className="font-sans text-base sm:text-lg font-medium tracking-tight text-[#161513] dark:text-[#E8DFC8]">
               {siteConfig.header.brandMain}
-              <span className="text-[#C41414]">{siteConfig.header.brandAccent}</span>
+              <span className="text-[#D6001C]">{siteConfig.header.brandAccent}</span>
             </span>
           </a>
 
@@ -315,13 +331,12 @@ export default function App() {
                     <ArrowRight className="w-4 h-4" />
                   </a>
                   {sortedStories[0] && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedStoryId(sortedStories[0].id)}
+                    <a
+                      href={storyPath(sortedStories[0].id)}
                       className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium border border-[#CBBFA8] dark:border-[#C4A35A]/45 text-[#161513] dark:text-[#E8DFC8] hover:border-[#161513] dark:hover:border-[#C4A35A] bg-[#ECE4D4]/60 dark:bg-transparent dark:hover:bg-[#0D1117] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6001C] dark:focus-visible:ring-[#C4A35A]"
                     >
                       <span>Latest: {sortedStories[0].issueNumber}</span>
-                    </button>
+                    </a>
                   )}
                 </div>
               </div>
@@ -610,7 +625,7 @@ export default function App() {
                           transition={{ duration: 0.25 }}
                           className={`relative z-10 mt-1.5 w-3 h-3 rounded-full border-2 bg-[#F5F0E6] dark:bg-[#080808] transition-colors ${
                             isNow
-                              ? 'border-[#C41414] group-hover:bg-[#C41414] shadow-[0_0_0_3px_rgba(196,20,20,0.12)]'
+                              ? 'border-[#D6001C] group-hover:bg-[#D6001C] shadow-[0_0_0_3px_rgba(214,0,28,0.12)]'
                               : 'border-[#8A6820] dark:border-[#C4A35A] group-hover:bg-[#8A6820] dark:group-hover:bg-[#C4A35A]'
                           }`}
                         />
@@ -644,7 +659,7 @@ export default function App() {
                           transition={{ duration: 0.25 }}
                           className={`relative z-10 mt-1.5 w-3 h-3 rounded-full border-2 bg-[#F5F0E6] dark:bg-[#080808] transition-colors ${
                             isNow
-                              ? 'border-[#C41414] group-hover:bg-[#C41414] shadow-[0_0_0_3px_rgba(196,20,20,0.12)]'
+                              ? 'border-[#D6001C] group-hover:bg-[#D6001C] shadow-[0_0_0_3px_rgba(214,0,28,0.12)]'
                               : 'border-[#8A6820] dark:border-[#C4A35A] group-hover:bg-[#8A6820] dark:group-hover:bg-[#C4A35A]'
                           }`}
                         />
@@ -658,14 +673,23 @@ export default function App() {
                           </span>
                         </div>
 
+                        {storyCovers[story.id] && (
+                          <a href={storyPath(story.id)} aria-label={story.title} className="block mb-4 focus-visible:outline-2 focus-visible:outline-[#D6001C]">
+                            <img
+                              {...storyCovers[story.id]}
+                              loading="lazy"
+                              className="w-full h-44 sm:h-56 object-cover bg-[#F5F0E6]"
+                            />
+                          </a>
+                        )}
+
                         <h3 className="font-display text-2xl sm:text-[1.75rem] font-semibold leading-snug">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedStoryId(story.id)}
-                            className="text-left text-[#161513] dark:text-[#C4A35A] underline decoration-[#C41414]/45 dark:decoration-[#C4A35A]/40 underline-offset-4 group-hover:text-[#C41414] dark:group-hover:text-[#E8DFC8] group-hover:decoration-[#C41414] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4A35A] rounded-xs"
+                          <a
+                            href={storyPath(story.id)}
+                            className="text-left text-[#161513] dark:text-[#C4A35A] underline decoration-[#D6001C]/45 dark:decoration-[#C4A35A]/40 underline-offset-4 group-hover:text-[#D6001C] dark:group-hover:text-[#E8DFC8] group-hover:decoration-[#D6001C] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4A35A] rounded-xs"
                           >
                             {story.title}
-                          </button>
+                          </a>
                         </h3>
 
                         <p className="mt-2.5 text-[15px] leading-relaxed text-[#3B362F] dark:text-[#CFC6B2] max-w-[66ch]">
@@ -673,14 +697,13 @@ export default function App() {
                         </p>
 
                         <div className="mt-3.5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedStoryId(story.id)}
-                            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#C41414] hover:text-[#161513] dark:hover:text-[#E8DFC8] transition-colors cursor-pointer"
+                          <a
+                            href={storyPath(story.id)}
+                            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D6001C] hover:text-[#161513] dark:hover:text-[#E8DFC8] transition-colors cursor-pointer"
                           >
                             <span>Read more</span>
                             <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                          </button>
+                          </a>
                         </div>
                       </div>
                     </motion.li>
@@ -738,8 +761,8 @@ export default function App() {
                 </p>
               </div>
 
-              <div id="sovereign" className="pt-5 border-t border-[#C41414]/70">
-                <div className="flex items-center gap-2.5 text-[#C41414] mb-3">
+              <div id="sovereign" className="pt-5 border-t border-[#D6001C]/70">
+                <div className="flex items-center gap-2.5 text-[#D6001C] mb-3">
                   <ShieldCheck className="w-4 h-4" />
                   <span className="text-xs font-mono">03. Sovereign Digital Stack</span>
                 </div>
@@ -810,7 +833,7 @@ export default function App() {
                 <BrandMark className="w-7 h-4" />
                 <span className="font-sans text-base font-medium tracking-tight text-[#161513] dark:text-[#E8DFC8]">
                   {siteConfig.header.brandMain}
-                  <span className="text-[#C41414]">{siteConfig.header.brandAccent}</span>
+                  <span className="text-[#D6001C]">{siteConfig.header.brandAccent}</span>
                 </span>
               </div>
 
@@ -903,7 +926,7 @@ export default function App() {
                         href={site.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-medium text-[#161513] dark:text-[#E8DFC8] hover:text-[#C41414] dark:hover:text-[#C4A35A] transition-colors"
+                        className="inline-flex items-center gap-1.5 font-medium text-[#161513] dark:text-[#E8DFC8] hover:text-[#D6001C] dark:hover:text-[#C4A35A] transition-colors"
                       >
                         <span>{site.label}</span>
                         <ExternalLink className="w-3 h-3 text-[#6D6456] dark:text-[#9E9482]" />
@@ -936,22 +959,6 @@ export default function App() {
       </footer>
 
       {/* Interactive Modals */}
-      <EssayModal
-        story={selectedStory}
-        defaultPaperMode={!isDark}
-        onClose={() => setSelectedStoryId(null)}
-        onPrev={
-          selectedIndex > 0
-            ? () => setSelectedStoryId(filteredStories[selectedIndex - 1].id)
-            : null
-        }
-        onNext={
-          selectedIndex >= 0 && selectedIndex < filteredStories.length - 1
-            ? () => setSelectedStoryId(filteredStories[selectedIndex + 1].id)
-            : null
-        }
-      />
-
       <RssModal
         open={rssOpen}
         stories={sortedStories}

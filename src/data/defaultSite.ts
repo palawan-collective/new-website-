@@ -518,7 +518,7 @@ export function generateRssXml(stories: StoryEntry[]): string {
     .map(
       (story) => `    <item>
       <title><![CDATA[${story.issueNumber}: ${story.title}]]></title>
-      <link>https://merqato.digital/#story-${story.id}</link>
+      <link>https://merqato.digital/stories/${encodeURIComponent(story.id)}</link>
       <guid isPermaLink="false">${story.id}</guid>
       <pubDate>${new Date(story.isoDate).toUTCString()}</pubDate>
       <category>${story.category}</category>
