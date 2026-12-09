@@ -18,6 +18,9 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    /* Smooth in-page navigation for header/CTA anchor links.
+       The prefers-reduced-motion block below forces this back to auto. */
+    scroll-behavior: smooth;
   }
 
   h1, h2, h3, .font-display {

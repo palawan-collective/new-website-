@@ -468,6 +468,22 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       className="w-full rounded border border-[#262B36] bg-[#0D1117] px-3 py-1.5 text-xs text-[#E8DFC8]"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-[11px] text-[#9E9482] mb-1">
+                      Website URL (logo links here — blank = no link)
+                    </label>
+                    <input
+                      type="url"
+                      inputMode="url"
+                      placeholder="https://…"
+                      value={item.url ?? ''}
+                      onChange={(e) =>
+                        updateAutomation(item.id, { url: e.target.value.trim() || undefined })
+                      }
+                      className="w-full rounded border border-[#262B36] bg-[#0D1117] px-3 py-1.5 text-xs text-[#E8DFC8]"
+                    />
+                  </div>
                 </div>
 
                 {/* Delete */}
@@ -603,6 +619,21 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       type="text"
                       value={item.role}
                       onChange={(e) => updateInfra(item.id, { role: e.target.value })}
+                      className="w-full rounded border border-[#262B36] bg-[#0D1117] px-3 py-1.5 text-xs text-[#E8DFC8]"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] text-[#9E9482] mb-1">
+                      Website URL (logo links here — blank = no link)
+                    </label>
+                    <input
+                      type="url"
+                      inputMode="url"
+                      placeholder="https://…"
+                      value={item.url ?? ''}
+                      onChange={(e) =>
+                        updateInfra(item.id, { url: e.target.value.trim() || undefined })
+                      }
                       className="w-full rounded border border-[#262B36] bg-[#0D1117] px-3 py-1.5 text-xs text-[#E8DFC8]"
                     />
                   </div>
@@ -789,6 +820,22 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       type="text"
                       value={item.description}
                       onChange={(e) => updateAiPlatform(item.id, { description: e.target.value })}
+                      className="w-full rounded border border-[#262B36] bg-[#0D1117] px-3 py-1.5 text-xs text-[#E8DFC8]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-[#9E9482] mb-1">
+                      Website URL (logo links here — blank = no link)
+                    </label>
+                    <input
+                      type="url"
+                      inputMode="url"
+                      placeholder="https://…"
+                      value={item.url ?? ''}
+                      onChange={(e) =>
+                        updateAiPlatform(item.id, { url: e.target.value.trim() || undefined })
+                      }
                       className="w-full rounded border border-[#262B36] bg-[#0D1117] px-3 py-1.5 text-xs text-[#E8DFC8]"
                     />
                   </div>

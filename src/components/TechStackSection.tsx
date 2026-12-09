@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Cog, Infinity as InfinityIcon, Layers, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Cog, Infinity as InfinityIcon, Layers, ShieldCheck } from 'lucide-react';
 import { TechStackConfig } from '../types/site';
 import { renderEcosystemLogo } from './EcosystemLogos';
 
@@ -31,6 +31,36 @@ const PRINCIPLES = [
   },
 ];
 
+/** Renders children as a vendor-site link (new tab) when the entry has a URL. */
+const LogoLink: React.FC<{
+  url?: string;
+  name: string;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ url, name, className, children }) => {
+  if (!url) return <div className={className}>{children}</div>;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`Visit ${name} (opens in new tab)`}
+      aria-label={`Visit the ${name} website (opens in new tab)`}
+      className={`${className ?? ''} group rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6001C] dark:focus-visible:ring-[#E60023]`}
+    >
+      {children}
+    </a>
+  );
+};
+
+/** Hover affordance on linked logos: small crimson arrow appears beside the name. */
+const LogoArrow: React.FC = () => (
+  <ArrowUpRight
+    className="w-3.5 h-3.5 shrink-0 text-[#D6001C] dark:text-[#E60023] opacity-0 transition-opacity group-hover:opacity-100"
+    aria-hidden="true"
+  />
+);
+
 export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) => {
   const prefersReducedMotion = useReducedMotion();
 
@@ -43,7 +73,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
   return (
     <section
       id="stack"
-      className="border-b border-[#DED5C3] dark:border-[#1B1F28] bg-[#F5EFE2] dark:bg-[#080808] text-[#141414] dark:text-[#E8DFC8] transition-colors"
+      className="scroll-mt-[128px] border-b border-[#DED5C3] dark:border-[#1B1F28] bg-[#F5EFE2] dark:bg-[#080808] text-[#141414] dark:text-[#E8DFC8] transition-colors"
     >
       {/* Top Masthead Strip */}
       <div className="relative overflow-hidden border-b border-[#CFC4AE] dark:border-[#1B1F28] bg-[#EFE6D4] dark:bg-[#0D1117]">
@@ -117,7 +147,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                 <div>
                   {/* Uniform logo slot: fixed height, centered, never distorts.
                       Custom uploads keep their transparency and trim to this height. */}
-                  <div className="inline-flex items-center justify-center gap-1.5 min-h-[28px]">
+                  <LogoLink url={item.url} name={item.name} className="inline-flex items-center justify-center gap-1.5 min-h-[28px]">
                     {item.customImage ? (
                       <img
                         src={item.customImage}
@@ -133,7 +163,8 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                     <span className="font-sans text-[15px] font-bold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
                       {item.name}
                     </span>
-                  </div>
+                    {item.url && <LogoArrow />}
+                  </LogoLink>
 
                   <div className="mt-2.5 rounded-full bg-[#8E1313] px-2 py-1 text-[9.5px] font-sans font-semibold tracking-[0.08em] text-[#F5EFE2] whitespace-nowrap overflow-hidden text-ellipsis">
                     {item.subtitle}
@@ -174,7 +205,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                 className="h-full rounded-md border border-[#C9BEA8] dark:border-[#222733] bg-[#F8F3E8] dark:bg-[#0D1117] px-3.5 py-3 grid grid-cols-[44%_1px_1fr] items-center gap-3 transition-colors"
               >
                 {/* Left Brand Mark Zone — one uniform slot for every logo */}
-                <div className="flex flex-col items-center justify-center text-center min-h-[72px]">
+                <LogoLink url={item.url} name={item.name} className="flex flex-col items-center justify-center text-center min-h-[72px] w-full">
                   <div className="flex h-14 w-full items-center justify-center px-1 text-[#141414] dark:text-[#E8DFC8]">
                     {item.customImage ? (
                       <img
@@ -187,10 +218,11 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                       renderEcosystemLogo(item.logoPreset, 'h-11 w-11', true)
                     )}
                   </div>
-                  <span className="mt-1 font-sans text-[13px] font-extrabold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
+                  <span className="mt-1 inline-flex items-center gap-1 font-sans text-[13px] font-extrabold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
                     {item.name}
+                    {item.url && <LogoArrow />}
                   </span>
-                </div>
+                </LogoLink>
 
                 {/* Hairline Vertical Divider */}
                 <div className="h-14 w-px bg-[#C9BEA8] dark:bg-[#232936]" aria-hidden="true" />
@@ -226,7 +258,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                 whileHover={prefersReducedMotion ? undefined : { y: -2 }}
                 className="h-full rounded-md border border-[#C9BEA8] dark:border-[#222733] bg-[#F8F3E8] dark:bg-[#0D1117] px-2.5 py-3 flex flex-col items-center justify-between text-center transition-colors"
               >
-                <div className="flex flex-col items-center gap-1 w-full">
+                <LogoLink url={item.url} name={item.name} className="flex flex-col items-center gap-1 w-full">
                   {/* Uniform logo slot: same height/box on every device */}
                   <div className="flex h-10 w-full items-center justify-center text-[#141414] dark:text-[#E8DFC8]">
                     {item.customImage ? (
@@ -240,10 +272,11 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                       renderEcosystemLogo(item.logoPreset, 'h-9 w-9', true)
                     )}
                   </div>
-                  <span className="font-sans text-[13px] font-bold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
+                  <span className="inline-flex items-center gap-1 font-sans text-[13px] font-bold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
                     {item.name}
+                    {item.url && <LogoArrow />}
                   </span>
-                </div>
+                </LogoLink>
                 <p className="mt-1.5 text-[9px] font-sans font-semibold tracking-[0.04em] text-[#2F2B24] dark:text-[#9E9482] leading-tight">
                   {item.role}
                 </p>

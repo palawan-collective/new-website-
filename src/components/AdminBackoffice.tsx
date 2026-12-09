@@ -20,6 +20,7 @@ import {
 } from '../types/site';
 import { SocialPlatformIcon } from './SocialIcons';
 import { TechStackAdminTab } from './TechStackAdminTab';
+import { GalleryAdminTab } from './GalleryAdminTab';
 
 interface AdminBackofficeProps {
   open: boolean;
@@ -28,7 +29,7 @@ interface AdminBackofficeProps {
   onClose: () => void;
 }
 
-type AdminTab = 'stories' | 'stack' | 'header' | 'footer' | 'backup';
+type AdminTab = 'stories' | 'stack' | 'gallery' | 'header' | 'footer' | 'backup';
 
 const ILLUSTRATION_OPTIONS: { value: IllustrationKey; label: string }[] = [
   { value: 'sovereign-node', label: 'Sovereign Node & Gears' },
@@ -332,6 +333,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
             [
               { id: 'stories', label: `Stories & Timeline (${config.stories.length})` },
               { id: 'stack', label: 'Tech Stack & Logos' },
+              { id: 'gallery', label: `Gallery (${config.gallery.images.length})` },
               { id: 'header', label: 'Header & Clocks' },
               { id: 'footer', label: 'Footer, Socials & Sites' },
               { id: 'backup', label: 'Export / Reset' },
@@ -1170,6 +1172,15 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
             <TechStackAdminTab
               techStack={config.techStack}
               onChange={(nextStack) => onUpdateConfig({ ...config, techStack: nextStack })}
+              onNotify={notify}
+            />
+          </div>
+
+          {/* TAB: GALLERY (kept mounted so unsaved draft edits survive tab switches) */}
+          <div className={activeTab === 'gallery' ? undefined : 'hidden'}>
+            <GalleryAdminTab
+              gallery={config.gallery}
+              onChange={(nextGallery) => onUpdateConfig({ ...config, gallery: nextGallery })}
               onNotify={notify}
             />
           </div>

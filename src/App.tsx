@@ -23,16 +23,28 @@ import { EssayModal } from './components/EssayModal';
 import { SocialPlatformIcon } from './components/SocialIcons';
 import { SovereignMotionDiagram } from './components/SovereignMotionDiagram';
 import { TechStackSection } from './components/TechStackSection';
+import { GallerySection } from './components/GallerySection';
 import { ContactModal, RssModal } from './components/UtilitiesModal';
 import { WorldClockBar } from './components/WorldClockBar';
 import { CATEGORY_LABELS, DEFAULT_SITE_CONFIG } from './data/defaultSite';
-import { SiteConfig, StoryCategory } from './types/site';
+import { AiPlatformEntry, SiteConfig, StoryCategory } from './types/site';
 
-const SITE_CONFIG_STORAGE_KEY = 'merqato_site_config_v3';
-const LEGACY_SITE_CONFIG_STORAGE_KEY = 'merqato_site_config_v2';
+const SITE_CONFIG_STORAGE_KEY = 'merqato_site_config_v4';
+const LEGACY_V3_STORAGE_KEY = 'merqato_site_config_v3';
+const LEGACY_V2_STORAGE_KEY = 'merqato_site_config_v2';
 const THEME_STORAGE_KEY = 'merqato_theme_mode_v1';
 /** Default platform ids added after the v2 config format; merged in once on v2 -> v3 migration. */
 const NEW_PLATFORM_IDS = ['ai-medgemma', 'ai-inkling', 'ai-mistral'];
+/** Vendor website URLs by tech-stack entry id, backfilled once on v3 -> v4 migration. */
+const DEFAULT_URL_BY_ID = new Map<string, string>(
+  [
+    ...DEFAULT_SITE_CONFIG.techStack.aiPlatforms,
+    ...DEFAULT_SITE_CONFIG.techStack.automations,
+    ...DEFAULT_SITE_CONFIG.techStack.infrastructure,
+  ]
+    .filter((entry) => entry.url)
+    .map((entry) => [entry.id, entry.url as string]),
+);
 
 function replaceLegacyAiTerm(value: string): string {
   return value.replace(/\bAI\b/g, 'ICM (Interpretable Context Methodology)');
@@ -41,20 +53,24 @@ function replaceLegacyAiTerm(value: string): string {
 function loadInitialConfig(): SiteConfig {
   try {
     const rawCurrent = localStorage.getItem(SITE_CONFIG_STORAGE_KEY);
-    const rawLegacy = rawCurrent ? null : localStorage.getItem(LEGACY_SITE_CONFIG_STORAGE_KEY);
-    const raw = rawCurrent ?? rawLegacy;
+    const rawV3 = rawCurrent ? null : localStorage.getItem(LEGACY_V3_STORAGE_KEY);
+    const rawV2 = !rawCurrent && !rawV3 ? localStorage.getItem(LEGACY_V2_STORAGE_KEY) : null;
+    const raw = rawCurrent ?? rawV3 ?? rawV2;
+    const isPreV4 = !rawCurrent;
+    const isV2 = !!rawV2;
     if (!raw) return DEFAULT_SITE_CONFIG;
     const parsed = JSON.parse(raw) as Partial<SiteConfig>;
     const rawStack = { ...DEFAULT_SITE_CONFIG.techStack, ...parsed.techStack };
-    const migratedPlatforms = rawStack.aiPlatforms.map((item) => ({
+    const migratedPlatforms: AiPlatformEntry[] = rawStack.aiPlatforms.map((item) => ({
       ...item,
       subtitle: item.subtitle.replace(/\bAI\b/g, 'ICM'),
       description: replaceLegacyAiTerm(item.description),
       enabled: item.enabled ?? true,
+      url: item.url ?? DEFAULT_URL_BY_ID.get(item.id),
     }));
     // One-time v2 -> v3 migration: add newly-shipped default platforms the
     // saved v2 config predates (later deletions in v3 are respected).
-    if (rawLegacy) {
+    if (isV2) {
       const presentIds = new Set(migratedPlatforms.map((item) => item.id));
       for (const def of DEFAULT_SITE_CONFIG.techStack.aiPlatforms) {
         if (NEW_PLATFORM_IDS.includes(def.id) && !presentIds.has(def.id)) {
@@ -70,11 +86,17 @@ function loadInitialConfig(): SiteConfig {
         ...item,
         description: replaceLegacyAiTerm(item.description),
         enabled: item.enabled ?? true,
+        url: item.url ?? DEFAULT_URL_BY_ID.get(item.id),
       })),
       infrastructure: rawStack.infrastructure.map((item) => ({
         ...item,
         role: replaceLegacyAiTerm(item.role),
         enabled: item.enabled ?? true,
+        url: item.url ?? DEFAULT_URL_BY_ID.get(item.id),
+        // One-time v3 -> v4 fix: drop the opaque white-background PostgreSQL
+        // upload from saved configs so the transparent preset mark shows.
+        customImage:
+          isPreV4 && item.id === 'infra-postgres' ? undefined : item.customImage,
       })),
     };
     const legacyTitleSet = new Set([
@@ -90,11 +112,32 @@ function loadInitialConfig(): SiteConfig {
             : story
         )
       : DEFAULT_SITE_CONFIG.stories;
+    // One-time v3 -> v4 migration: Gallery nav link after Dispatch, and
+    // 12-hour clocks (owner request; later admin edits in v4 are respected).
+    const migratedNavLinks = [...(parsed.header?.navLinks ?? DEFAULT_SITE_CONFIG.header.navLinks)];
+    if (isPreV4 && !migratedNavLinks.some((link) => link.id === 'nav-gallery')) {
+      const galleryLink = DEFAULT_SITE_CONFIG.header.navLinks.find((l) => l.id === 'nav-gallery');
+      if (galleryLink) {
+        const dispatchIdx = migratedNavLinks.findIndex((l) => l.id === 'nav-dispatch');
+        if (dispatchIdx >= 0) migratedNavLinks.splice(dispatchIdx + 1, 0, galleryLink);
+        else migratedNavLinks.push(galleryLink);
+      }
+    }
+    const migratedClock = {
+      ...DEFAULT_SITE_CONFIG.clock,
+      ...parsed.clock,
+      hour12: isPreV4 ? true : (parsed.clock?.hour12 ?? DEFAULT_SITE_CONFIG.clock.hour12),
+    };
     return {
-      header: { ...DEFAULT_SITE_CONFIG.header, ...parsed.header },
-      clock: { ...DEFAULT_SITE_CONFIG.clock, ...parsed.clock },
+      header: { ...DEFAULT_SITE_CONFIG.header, ...parsed.header, navLinks: migratedNavLinks },
+      clock: migratedClock,
       timeline: { ...DEFAULT_SITE_CONFIG.timeline, ...parsed.timeline },
       techStack: migratedStack,
+      gallery: {
+        ...DEFAULT_SITE_CONFIG.gallery,
+        ...parsed.gallery,
+        images: Array.isArray(parsed.gallery?.images) ? parsed.gallery.images : [],
+      },
       footer: { ...DEFAULT_SITE_CONFIG.footer, ...parsed.footer },
       stories: migratedStories,
     };
@@ -463,7 +506,7 @@ export default function App() {
         </section>
 
         {/* Core Feature: Forgejo-Inspired Chronological Stories & Essays Timeline */}
-        <section id="timeline" className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-20">
+        <section id="timeline" className="scroll-mt-[128px] max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#D4CBB8] dark:border-[#C4A35A]/25">
             <div>
               <p className="text-xs text-[#5A5347] dark:text-[#9E9482] mb-1.5">
@@ -694,7 +737,7 @@ export default function App() {
         {/* Section 3: Proof & Domain Experience Pillars */}
         <section
           id="pillars"
-          className="border-y border-[#DED5C3] dark:border-[#1B1F28] bg-[#ECE4D4] dark:bg-[#0D1117] transition-colors"
+          className="scroll-mt-[128px] border-y border-[#DED5C3] dark:border-[#1B1F28] bg-[#ECE4D4] dark:bg-[#0D1117] transition-colors"
         >
           <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-20">
             <div className="max-w-2xl mb-12">
@@ -760,7 +803,7 @@ export default function App() {
         <TechStackSection config={siteConfig.techStack} />
 
         {/* Section 4: Open-Source Ethos & Current Coordinates Dispatch */}
-        <section id="dispatch" className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-20">
+        <section id="dispatch" className="scroll-mt-[128px] max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-7">
               <div className="inline-flex items-center gap-2 text-xs text-[#8A6820] dark:text-[#C4A35A] font-mono mb-3">
@@ -798,6 +841,8 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        <GallerySection config={siteConfig.gallery} />
       </main>
 
       {/* Professional Institutional Footer with Socials, Our Sites, Disclaimers & Copyright */}

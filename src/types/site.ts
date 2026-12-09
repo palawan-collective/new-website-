@@ -121,6 +121,8 @@ export interface AiPlatformEntry {
   description: string;
   logoPreset: EcosystemLogoPreset;
   customImage?: string;
+  /** Optional vendor website — the logo/name link here (opens in a new tab). */
+  url?: string;
   /** Shown on the site unless explicitly false (legacy configs default to shown). */
   enabled?: boolean;
 }
@@ -131,6 +133,8 @@ export interface AutomationAgentEntry {
   description: string;
   logoPreset: EcosystemLogoPreset;
   customImage?: string;
+  /** Optional vendor website — the logo/name link here (opens in a new tab). */
+  url?: string;
   /** Shown on the site unless explicitly false (legacy configs default to shown). */
   enabled?: boolean;
 }
@@ -141,6 +145,8 @@ export interface InfraSystemEntry {
   role: string;
   logoPreset: EcosystemLogoPreset;
   customImage?: string;
+  /** Optional vendor website — the logo/name link here (opens in a new tab). */
+  url?: string;
   /** Shown on the site unless explicitly false (legacy configs default to shown). */
   enabled?: boolean;
 }
@@ -155,11 +161,27 @@ export interface TechStackConfig {
   infrastructure: InfraSystemEntry[];
 }
 
+export interface GalleryImage {
+  id: string;
+  /** Image source: uploaded-photo data URL or an external URL. */
+  src: string;
+  caption: string;
+  /** Shown on the site unless explicitly false. */
+  enabled?: boolean;
+}
+
+export interface GalleryConfig {
+  kicker: string;
+  heading: string;
+  images: GalleryImage[];
+}
+
 export interface SiteConfig {
   header: HeaderConfig;
   clock: ClockConfig;
   timeline: TimelineConfig;
   techStack: TechStackConfig;
+  gallery: GalleryConfig;
   footer: FooterConfig;
   stories: StoryEntry[];
 }
