@@ -1,3 +1,4 @@
+import { ExploreMerQato } from './components/ExploreMerQato';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -406,53 +407,7 @@ export default function App() {
               <SovereignMotionDiagram />
             </div>
 
-            {/* Full-Width 4-Column Proof Strip — 2x2 Grid on Mobile/Tablet, 4-Column on Desktop */}
-            <div className="mt-8 sm:mt-10 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#D4CBB8] dark:bg-[#1E232E] border border-[#D4CBB8] dark:border-[#1E232E] overflow-hidden">
-              <div className="bg-[#ECE4D4] dark:bg-[#0D1117] px-4 py-4 sm:px-5">
-                <p className="text-[11px] sm:text-xs text-[#5A5347] dark:text-[#9E9482]">
-                  Energy &amp; Resorts
-                </p>
-                <p className="mt-1 font-display text-lg sm:text-xl font-semibold text-[#161513] dark:text-[#E8DFC8] leading-tight">
-                  Off-Grid Solar PV
-                </p>
-                <p className="mt-1 text-[11px] sm:text-xs text-[#4A443B] dark:text-[#B8AE99] leading-snug">
-                  Autonomous coastal microgrids on Palawan
-                </p>
-              </div>
-              <div className="bg-[#ECE4D4] dark:bg-[#0D1117] px-4 py-4 sm:px-5">
-                <p className="text-[11px] sm:text-xs text-[#5A5347] dark:text-[#9E9482]">
-                  Permits &amp; Governance
-                </p>
-                <p className="mt-1 font-display text-lg sm:text-xl font-semibold text-[#161513] dark:text-[#E8DFC8] leading-tight">
-                  Environmental &amp; Tax
-                </p>
-                <p className="mt-1 text-[11px] sm:text-xs text-[#4A443B] dark:text-[#B8AE99] leading-snug">
-                  Environmental (ECC), municipal (LGU), corporate (SEC) &amp; tax (BIR)
-                </p>
-              </div>
-              <div className="bg-[#ECE4D4] dark:bg-[#0D1117] px-4 py-4 sm:px-5">
-                <p className="text-[11px] sm:text-xs text-[#5A5347] dark:text-[#9E9482]">
-                  Automation Systems
-                </p>
-                <p className="mt-1 font-display text-lg sm:text-xl font-semibold text-[#161513] dark:text-[#E8DFC8] leading-tight">
-                  merQato.digital
-                </p>
-                <p className="mt-1 text-[11px] sm:text-xs text-[#4A443B] dark:text-[#B8AE99] leading-snug">
-                  Business automations · ICM methodology
-                </p>
-              </div>
-              <div className="bg-[#ECE4D4] dark:bg-[#0D1117] px-4 py-4 sm:px-5">
-                <p className="text-[11px] sm:text-xs text-[#5A5347] dark:text-[#9E9482]">
-                  Present R&amp;D
-                </p>
-                <p className="mt-1 font-display text-lg sm:text-xl font-semibold text-[#D6001C] dark:text-[#E60023] leading-tight">
-                  Own Data &amp; Models
-                </p>
-                <p className="mt-1 text-[11px] sm:text-xs text-[#4A443B] dark:text-[#B8AE99] leading-snug">
-                  Open-source · Palawan &amp; Vietnam
-                </p>
-              </div>
-            </div>
+            <ExploreMerQato />
 
             <section aria-labelledby="intro-heading" className="mt-10 grid items-center gap-6 border-t border-[#DED5C3] pt-8 sm:mt-12 sm:pt-10 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-12 dark:border-[#1B1F28]">
               <div>
