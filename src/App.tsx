@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { AdminBackoffice } from './components/AdminBackoffice';
 import { BrandMark, GoldenArcBackdrop } from './components/BrandMark';
+import { EditorialIllustration } from './components/EditorialIllustrations';
 import { EssayModal } from './components/EssayModal';
 import { SocialPlatformIcon } from './components/SocialIcons';
 import { SovereignMotionDiagram } from './components/SovereignMotionDiagram';
@@ -248,40 +249,44 @@ export default function App() {
         {/* Hero Section */}
         <section className="relative overflow-hidden border-b border-[#DED5C3] dark:border-[#1B1F28]">
           <GoldenArcBackdrop />
-          <div className="relative max-w-[1200px] mx-auto px-5 sm:px-8 pt-12 sm:pt-16 pb-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-              {/* Left Column: Narrative & Primary CTA */}
+          <div className="relative max-w-[1200px] mx-auto px-5 sm:px-8 pt-8 sm:pt-12 lg:pt-14 pb-10 sm:pb-12">
+            {/* Editorial masthead — essay issue mark, per brand references */}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pb-4 sm:pb-5 mb-8 sm:mb-10 border-b border-[#161513]/70 dark:border-[#E8DFC8]/40">
+              <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#161513] dark:text-[#E8DFC8]">
+                N° 01 — Field Notes
+              </p>
+              <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#6D6456] dark:text-[#8F8674]">
+                Palawan · Vietnam
+                <span className="hidden sm:inline"> — 9.8349° N, 118.7384° E</span>
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+              {/* Left Column: Poster headline, short proof, CTAs */}
               <div className="lg:col-span-7 flex flex-col justify-between">
                 <div>
-                  <p className="text-xs tracking-wide text-[#8A6820] dark:text-[#C4A35A] font-medium mb-4">
-                    Palawan Island · Vietnam · Open-Source Infrastructure
+                  <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6820] dark:text-[#C4A35A] mb-4 sm:mb-5">
+                    Palawan Island · Open-Source Infrastructure
                   </p>
 
-                  <h1 className="font-display text-[2.6rem] sm:text-[3.5rem] lg:text-[4rem] font-medium leading-[1.06] tracking-tight text-[#161513] dark:text-[#E8DFC8] [text-wrap:balance]">
-                    Built off-grid in Palawan.{' '}
-                    <span className="italic text-[#C41414] dark:text-[#C4A35A]">
-                      Now securing our own data.
-                    </span>
+                  <h1 className="font-display font-semibold text-[clamp(2.9rem,11vw,3.6rem)] sm:text-[3.9rem] lg:text-[4.4rem] leading-[0.98] tracking-[-0.01em] text-[#161513] dark:text-[#E8DFC8]">
+                    <span className="block">Built off-grid</span>
+                    <span className="block">in Palawan.</span>
+                    <span className="block not-italic text-[#D6001C] dark:text-[#E60023]">Now securing</span>
+                    <span className="block not-italic text-[#D6001C] dark:text-[#E60023]">our own data.</span>
                   </h1>
 
-                  <p className="mt-6 text-base sm:text-[17px] leading-[1.7] text-[#3B362F] dark:text-[#C8BEA8] max-w-[60ch]">
-                    I’ve built off-grid solar resorts on Palawan Island from bare land—handling
-                    environmental clearances (ECC), municipal &amp; village permitting (LGU),
-                    corporate structuring (SEC), national tax compliance (BIR), and business
-                    automations through{' '}
-                    <span className="text-[#161513] dark:text-[#E8DFC8] font-medium">
-                      merQato.digital
-                    </span>{' '}
-                    implementing ICM (Interpretable Context Methodology). Now I work from a laptop
-                    between Palawan and Vietnam on open-source data security and our own private
-                    models.
+                  <p className="mt-5 sm:mt-6 text-base sm:text-[17px] leading-[1.6] text-[#3B362F] dark:text-[#C8BEA8] max-w-[52ch]">
+                    Off-grid solar resorts built from bare land in Palawan — ECC, LGU, SEC and
+                    BIR handled end-to-end. Now open-source data security and private models,
+                    Palawan to Vietnam.
                   </p>
                 </div>
 
-                <div className="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+                <div className="mt-7 sm:mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
                   <a
                     href="#timeline"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-md bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-[#080808] hover:opacity-90 transition-opacity whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-[#080808] hover:opacity-90 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6001C] dark:focus-visible:ring-[#C4A35A]"
                   >
                     <span>Read the Timeline</span>
                     <ArrowRight className="w-4 h-4" />
@@ -290,7 +295,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setSelectedStoryId(sortedStories[0].id)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-md border border-[#CBBFA8] dark:border-[#C4A35A]/45 text-[#161513] dark:text-[#E8DFC8] hover:border-[#161513] dark:hover:border-[#C4A35A] bg-[#ECE4D4]/60 dark:bg-transparent dark:hover:bg-[#0D1117] transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium border border-[#CBBFA8] dark:border-[#C4A35A]/45 text-[#161513] dark:text-[#E8DFC8] hover:border-[#161513] dark:hover:border-[#C4A35A] bg-[#ECE4D4]/60 dark:bg-transparent dark:hover:bg-[#0D1117] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6001C] dark:focus-visible:ring-[#C4A35A]"
                     >
                       <span>Latest: {sortedStories[0].issueNumber}</span>
                     </button>
@@ -298,24 +303,37 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right Column: Interactive Motion ICM Engine & Active Focus Card */}
+              {/* Right Column: Engraved editorial plate */}
               <div className="lg:col-span-5 flex">
-                <div className="w-full rounded-xl border border-[#D4CBB8] dark:border-[#222733] bg-[#ECE4D4] dark:bg-[#0D1117] p-5 sm:p-7 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#D4CBB8] dark:border-[#1E232E]">
-                      <span className="text-xs font-medium text-[#8A6820] dark:text-[#C4A35A]">
-                        Field Arc · 2023 – Present
-                      </span>
-                      <span className="text-xs font-mono tabular-nums text-[#5A5347] dark:text-[#8F8674]">
-                        9.8349° N, 118.7384° E
-                      </span>
+                <figure className="w-full border border-[#161513]/70 dark:border-[#E8DFC8]/30 bg-[#ECE4D4] dark:bg-[#0D1117] p-5 sm:p-7 flex flex-col">
+                  <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#D4CBB8] dark:border-[#1E232E]">
+                    <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#161513] dark:text-[#E8DFC8]">
+                      Plate N° 01
+                    </span>
+                    <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#6D6456] dark:text-[#8F8674] tabular-nums">
+                      Field Arc · 2023 – Present
+                    </span>
+                  </div>
+
+                  <div className="mt-5">
+                    <EditorialIllustration
+                      kind="fingerprint-security"
+                      paperMode={!isDark}
+                      className="w-full h-auto"
+                    />
+                  </div>
+
+                  <figcaption className="mt-5 pt-4 border-t border-[#D4CBB8] dark:border-[#1E232E] flex flex-col flex-1">
+                    <div>
+                      <p className="font-display text-xl font-semibold text-[#161513] dark:text-[#E8DFC8] leading-tight">
+                        Sovereign data, by hand.
+                      </p>
+                      <p className="mt-1 text-sm leading-snug text-[#5A5347] dark:text-[#9E9482]">
+                        Your records, your fingerprint — no proprietary keys, no black box.
+                      </p>
                     </div>
 
-                    <div className="mt-4">
-                      <SovereignMotionDiagram />
-                    </div>
-
-                    <div className="mt-5 grid grid-cols-1 gap-3.5 pt-4 border-t border-[#D4CBB8]/80 dark:border-[#1E232E]">
+                    <div className="mt-5 grid grid-cols-1 gap-3.5">
                       <div>
                         <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#6D6456] dark:text-[#8F8674]">
                           Platform Built
@@ -328,23 +346,32 @@ export default function App() {
                         <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#6D6456] dark:text-[#8F8674]">
                           Current Focus
                         </p>
-                        <p className="mt-0.5 text-sm font-medium text-[#C41414] dark:text-[#C4A35A] leading-snug">
+                        <p className="mt-0.5 text-sm font-medium text-[#D6001C] dark:text-[#E60023] leading-snug">
                           Data Security &amp; Local Models
                         </p>
                       </div>
                     </div>
-                  </div>
 
-                  <p className="mt-5 pt-4 border-t border-[#D4CBB8] dark:border-[#1E232E] text-xs leading-relaxed text-[#5A5347] dark:text-[#9E9482]">
-                    Zero proprietary Google or Gemini API keys. Open-source workflows built to run
-                    on real terrain—from coastal solar rooms to laptops in Vietnam and Palawan.
-                  </p>
-                </div>
+                    <p className="mt-auto pt-5 text-xs leading-relaxed text-[#5A5347] dark:text-[#9E9482]">
+                      Zero proprietary Google or Gemini API keys. Open-source workflows built to run
+                      on real terrain—from coastal solar rooms to laptops in Vietnam and Palawan.
+                    </p>
+                  </figcaption>
+                </figure>
               </div>
             </div>
 
+            {/* ICM diagram — demoted from hero centerpiece to a strip below the grid */}
+            <div className="mt-10 sm:mt-12 mx-auto w-full max-w-[480px]">
+              <p className="flex items-baseline justify-between gap-4 pb-2.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#161513] dark:text-[#E8DFC8]">
+                <span>How ICM works</span>
+                <span className="text-[#6D6456] dark:text-[#8F8674]">Context → ICM → Automate</span>
+              </p>
+              <SovereignMotionDiagram />
+            </div>
+
             {/* Full-Width 4-Column Proof Strip — 2x2 Grid on Mobile/Tablet, 4-Column on Desktop */}
-            <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#D4CBB8] dark:bg-[#1E232E] border border-[#D4CBB8] dark:border-[#1E232E] rounded-lg overflow-hidden">
+            <div className="mt-8 sm:mt-10 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#D4CBB8] dark:bg-[#1E232E] border border-[#D4CBB8] dark:border-[#1E232E] overflow-hidden">
               <div className="bg-[#ECE4D4] dark:bg-[#0D1117] px-4 py-4 sm:px-5">
                 <p className="text-[11px] sm:text-xs text-[#5A5347] dark:text-[#9E9482]">
                   Energy &amp; Resorts
@@ -382,13 +409,32 @@ export default function App() {
                 <p className="text-[11px] sm:text-xs text-[#5A5347] dark:text-[#9E9482]">
                   Present R&amp;D
                 </p>
-                <p className="mt-1 font-display text-lg sm:text-xl font-semibold text-[#C41414] dark:text-[#C4A35A] leading-tight">
+                <p className="mt-1 font-display text-lg sm:text-xl font-semibold text-[#D6001C] dark:text-[#E60023] leading-tight">
                   Own Data &amp; Models
                 </p>
                 <p className="mt-1 text-[11px] sm:text-xs text-[#4A443B] dark:text-[#B8AE99] leading-snug">
                   Open-source · Palawan &amp; Vietnam
                 </p>
               </div>
+            </div>
+
+            {/* Full introduction — preserved below the fold as reading content */}
+            <div className="mt-10 sm:mt-12 pt-8 sm:pt-10 border-t border-[#DED5C3] dark:border-[#1B1F28] max-w-[68ch]">
+              <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6820] dark:text-[#C4A35A]">
+                Introduction
+              </p>
+              <p className="mt-4 text-base sm:text-[17px] leading-[1.75] text-[#3B362F] dark:text-[#C8BEA8]">
+                I’ve built off-grid solar resorts on Palawan Island from bare land—handling
+                environmental clearances (ECC), municipal &amp; village permitting (LGU),
+                corporate structuring (SEC), national tax compliance (BIR), and business
+                automations through{' '}
+                <span className="text-[#161513] dark:text-[#E8DFC8] font-medium">
+                  merQato.digital
+                </span>{' '}
+                implementing ICM (Interpretable Context Methodology). Now I work from a laptop
+                between Palawan and Vietnam on open-source data security and our own private
+                models.
+              </p>
             </div>
           </div>
         </section>

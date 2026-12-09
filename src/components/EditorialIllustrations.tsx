@@ -15,7 +15,7 @@ export const EditorialIllustration: React.FC<EditorialIllustrationProps> = ({
   const strokeMain = paperMode ? '#161513' : '#E8DFC8';
   const strokeMuted = paperMode ? '#7C7466' : '#8A8170';
   const surfaceFill = paperMode ? '#E8E0D0' : '#0D1117';
-  const crimson = '#C41414';
+  const crimson = '#D6001C';
   const gold = '#C4A35A';
 
   return (
