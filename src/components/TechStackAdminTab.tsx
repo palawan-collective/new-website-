@@ -304,7 +304,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                   setConfirmRestore(false);
                   onNotify('Default Tech Stack loaded. Press Save to apply.');
                 }}
-                className="px-2.5 py-1 text-xs font-medium rounded bg-[#C41414] text-white cursor-pointer"
+                className="px-2.5 py-1 text-xs font-medium rounded bg-[#D6001C] text-white cursor-pointer"
               >
                 Confirm Restore
               </button>
@@ -414,7 +414,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       <button
                         type="button"
                         onClick={() => updateAutomation(item.id, { customImage: undefined })}
-                        className="p-1.5 rounded border border-[#2D3340] text-[#9E9482] hover:text-[#C41414] cursor-pointer"
+                        className="p-1.5 rounded border border-[#2D3340] text-[#9E9482] hover:text-[#D6001C] cursor-pointer"
                         title="Remove uploaded image"
                         aria-label="Remove uploaded image"
                       >
@@ -491,7 +491,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                   <button
                     type="button"
                     onClick={() => deleteAutomation(item.id)}
-                    className="p-2 rounded-md border border-[#2D3340] text-[#9E9482] hover:text-[#C41414] hover:border-[#C41414] cursor-pointer"
+                    className="p-2 rounded-md border border-[#2D3340] text-[#9E9482] hover:text-[#D6001C] hover:border-[#D6001C] cursor-pointer"
                     aria-label={`Delete ${item.name}`}
                     title={`Delete ${item.name}`}
                   >
@@ -589,7 +589,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       <button
                         type="button"
                         onClick={() => updateInfra(item.id, { customImage: undefined })}
-                        className="p-1.5 rounded border border-[#2D3340] text-[#9E9482] hover:text-[#C41414] cursor-pointer"
+                        className="p-1.5 rounded border border-[#2D3340] text-[#9E9482] hover:text-[#D6001C] cursor-pointer"
                         title="Remove uploaded image"
                         aria-label="Remove uploaded image"
                       >
@@ -662,7 +662,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                   <button
                     type="button"
                     onClick={() => deleteInfra(item.id)}
-                    className="p-2 rounded-md border border-[#2D3340] text-[#9E9482] hover:text-[#C41414] hover:border-[#C41414] cursor-pointer"
+                    className="p-2 rounded-md border border-[#2D3340] text-[#9E9482] hover:text-[#D6001C] hover:border-[#D6001C] cursor-pointer"
                     aria-label={`Delete ${item.name}`}
                     title={`Delete ${item.name}`}
                   >
@@ -760,7 +760,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       <button
                         type="button"
                         onClick={() => updateAiPlatform(item.id, { customImage: undefined })}
-                        className="p-1.5 rounded border border-[#2D3340] text-[#9E9482] hover:text-[#C41414] cursor-pointer"
+                        className="p-1.5 rounded border border-[#2D3340] text-[#9E9482] hover:text-[#D6001C] cursor-pointer"
                         title="Remove uploaded image"
                         aria-label="Remove uploaded image"
                       >
@@ -846,7 +846,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                   <button
                     type="button"
                     onClick={() => deleteAiPlatform(item.id)}
-                    className="p-2 rounded-md border border-[#2D3340] text-[#9E9482] hover:text-[#C41414] hover:border-[#C41414] cursor-pointer"
+                    className="p-2 rounded-md border border-[#2D3340] text-[#9E9482] hover:text-[#D6001C] hover:border-[#D6001C] cursor-pointer"
                     aria-label={`Delete ${item.name}`}
                     title={`Delete ${item.name}`}
                   >

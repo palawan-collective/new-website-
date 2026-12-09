@@ -77,7 +77,7 @@ export const SovereignMotionDiagram: React.FC = () => {
                 <motion.div
                   layoutId="icm-stage-bar"
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C41414] dark:bg-[#C4A35A]"
+                  className="absolute inset-x-0 bottom-0 h-[2px] bg-[#D6001C] dark:bg-[#C4A35A]"
                 />
               )}
             </button>
@@ -123,7 +123,7 @@ export const SovereignMotionDiagram: React.FC = () => {
                 />
                 <motion.path
                   d="M 220 55 L 284 55"
-                  stroke="#C41414"
+                  stroke="#D6001C"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeDasharray="10 54"
@@ -203,7 +203,7 @@ export const SovereignMotionDiagram: React.FC = () => {
                     cy="50"
                     r="33"
                     fill="none"
-                    stroke="#C41414"
+                    stroke="#D6001C"
                     strokeOpacity={activeIndex === 1 ? 0.9 : 0.45}
                     strokeWidth="1.5"
                     strokeDasharray="10 6"
@@ -229,7 +229,7 @@ export const SovereignMotionDiagram: React.FC = () => {
                 transition={{ duration: 2.2, repeat: activeIndex === 1 ? Infinity : 0 }}
                 className="absolute inset-0 flex flex-col items-center justify-center"
               >
-                <Cpu className="w-4 h-4 text-[#C41414] dark:text-[#C4A35A]" strokeWidth={1.9} />
+                <Cpu className="w-4 h-4 text-[#D6001C] dark:text-[#C4A35A]" strokeWidth={1.9} />
                 <span className="mt-0.5 font-mono text-[9.5px] font-bold tracking-wider text-[#161513] dark:text-[#E8DFC8]">
                   ICM
                 </span>
@@ -245,14 +245,14 @@ export const SovereignMotionDiagram: React.FC = () => {
             whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
             className={`relative z-10 w-[84px] sm:w-[92px] rounded-md border px-2 py-2.5 flex flex-col items-center gap-1.5 transition-colors cursor-pointer ${
               activeIndex === 2
-                ? 'border-[#C41414] bg-[#FBF7EE] dark:bg-[#121721]'
+                ? 'border-[#D6001C] bg-[#FBF7EE] dark:bg-[#121721]'
                 : 'border-[#CFC5B2] dark:border-[#222836] bg-[#ECE4D4] dark:bg-[#0D1117]'
             }`}
           >
             <Workflow
               className={`w-4 h-4 ${
                 activeIndex === 2
-                  ? 'text-[#C41414]'
+                  ? 'text-[#D6001C]'
                   : 'text-[#5A5347] dark:text-[#9E9482]'
               }`}
               strokeWidth={1.8}

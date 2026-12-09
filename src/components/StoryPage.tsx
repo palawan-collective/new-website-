@@ -1,47 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Copy, Moon, Sun, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, Moon, Sun } from 'lucide-react';
 import { storyToMarkdown } from '../data/defaultSite';
 import { StoryEntry } from '../types/site';
+import { storyCovers, storyPath } from '../data/storyCovers';
 import { EditorialIllustration } from './EditorialIllustrations';
 
-interface EssayModalProps {
-  story: StoryEntry | null;
-  defaultPaperMode?: boolean;
-  onClose: () => void;
-  onPrev: (() => void) | null;
-  onNext: (() => void) | null;
+interface StoryPageProps {
+  story: StoryEntry;
+  defaultPaperMode: boolean;
+  newerStory?: StoryEntry;
+  olderStory?: StoryEntry;
 }
 
-export const EssayModal: React.FC<EssayModalProps> = ({
-  story,
-  defaultPaperMode = false,
-  onClose,
-  onPrev,
-  onNext,
-}) => {
+export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, newerStory, olderStory }) => {
   const [paperMode, setPaperMode] = useState(defaultPaperMode);
   const [copied, setCopied] = useState(false);
+  const cover = storyCovers[story.id];
 
   useEffect(() => {
-    setPaperMode(defaultPaperMode);
-  }, [defaultPaperMode, story?.id]);
-
-  useEffect(() => {
-    if (!story) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft' && onPrev) onPrev();
-      if (e.key === 'ArrowRight' && onNext) onNext();
-    };
-    window.addEventListener('keydown', handleKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = '';
-    };
-  }, [story, onClose, onPrev, onNext]);
-
-  if (!story) return null;
+    document.title = `${story.title} | MerQato.digital`;
+  }, [story.title]);
 
   const handleCopyMarkdown = async () => {
     try {
@@ -64,7 +42,7 @@ export const EssayModal: React.FC<EssayModalProps> = ({
     return (
       <>
         {before}
-        <span className="bg-[#C41414] text-[#F5EFE2] px-2 py-0.5 inline-block leading-tight">
+        <span className="bg-[#D6001C] text-[#F5EFE2] px-2 py-0.5 inline-block leading-tight">
           {match}
         </span>
         {after}
@@ -73,36 +51,19 @@ export const EssayModal: React.FC<EssayModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-3 sm:p-6 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="essay-modal-title"
-      onClick={onClose}
-    >
-      <div
-        className={`relative w-full max-w-3xl my-auto rounded-xl border transition-colors duration-200 max-h-[92vh] overflow-y-auto ${
-          paperMode
-            ? 'bg-[#F2ECE0] text-[#161513] border-[#CFC6B4]'
-            : 'bg-[#0D1117] text-[#E8DFC8] border-[#262B36]'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <main className={paperMode ? 'min-h-screen bg-[#F5F0E6] text-[#161513]' : 'min-h-screen bg-[#080808] text-[#E8DFC8]'}>
+      <div className="max-w-4xl mx-auto">
         {/* Top Modal Controls */}
         <div
-          className={`sticky top-0 z-10 flex items-center justify-between gap-4 px-6 py-4 border-b backdrop-blur-md ${
+          className={`flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b backdrop-blur-md ${
             paperMode
               ? 'bg-[#F2ECE0]/95 border-[#D8D0C0]'
               : 'bg-[#0D1117]/95 border-[#222732]'
           }`}
         >
-          <div
-            className={`text-xs tracking-wide font-mono tabular-nums truncate ${
-              paperMode ? 'text-[#5A5347]' : 'text-[#A89E8A]'
-            }`}
-          >
-            {story.issueNumber} — ESSAY · {story.dateLabel} · {story.readTime}
-          </div>
+          <a href="/#timeline" className="inline-flex items-center gap-2 text-sm underline underline-offset-4">
+            <ArrowLeft className="w-4 h-4" /> Back to Field Notes
+          </a>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -115,7 +76,7 @@ export const EssayModal: React.FC<EssayModalProps> = ({
               }`}
               title="Copy essay as Markdown"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#C41414]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-[#D6001C]" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Copied MD' : 'Markdown'}</span>
             </button>
 
@@ -133,18 +94,6 @@ export const EssayModal: React.FC<EssayModalProps> = ({
               <span>{paperMode ? 'Night' : 'Paper'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className={`inline-flex items-center justify-center w-9 h-9 rounded-md border transition-colors cursor-pointer ${
-                paperMode
-                  ? 'border-[#C8BFB0] text-[#161513] hover:bg-[#E7DFCF]'
-                  : 'border-[#2D3340] text-[#E8DFC8] hover:bg-[#161C26]'
-              }`}
-              aria-label="Close essay"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
         </div>
 
@@ -155,30 +104,24 @@ export const EssayModal: React.FC<EssayModalProps> = ({
               paperMode ? 'text-[#6A6153]' : 'text-[#C4A35A]'
             }`}
           >
-            {story.location} · {story.era} · {story.tags.join(' / ')}
+            {story.issueNumber} · {story.dateLabel} · {story.location} · {story.readTime}
           </div>
 
-          <h2
-            id="essay-modal-title"
+          <h1
             className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold leading-[1.12] tracking-tight mb-6 [text-wrap:balance]"
           >
             {renderHighlightedTitle()}
-          </h2>
+          </h1>
 
           <div className="mb-8">
-            <EditorialIllustration
-              kind={story.illustration}
-              paperMode={paperMode}
-              className="w-full h-44 sm:h-52"
-            />
-            <p
-              className={`mt-2 text-xs italic font-display ${
-                paperMode ? 'text-[#655D50]' : 'text-[#9B917E]'
-              }`}
-            >
-              Fig. {story.issueNumber.replace('N° ', '')} — Field diagram from {story.location}.
-            </p>
+            {cover ? (
+              <img {...cover} className="w-full max-h-[65vh] object-contain bg-[#F5F0E6]" />
+            ) : (
+              <EditorialIllustration kind={story.illustration} paperMode={paperMode} className="w-full h-52" />
+            )}
           </div>
+
+          <p className="mb-6 max-w-[66ch] text-lg leading-relaxed">{story.summary}</p>
 
           <div className="space-y-5 max-w-[66ch] text-[16px] leading-[1.75]">
             {story.paragraphs.map((para, index) => (
@@ -231,7 +174,7 @@ export const EssayModal: React.FC<EssayModalProps> = ({
                 >
                   <dt
                     className={`text-sm font-medium ${
-                      paperMode ? 'text-[#C41414]' : 'text-[#C4A35A]'
+                      paperMode ? 'text-[#D6001C]' : 'text-[#C4A35A]'
                     }`}
                   >
                     {note.label}
@@ -249,47 +192,19 @@ export const EssayModal: React.FC<EssayModalProps> = ({
           </div>
         </article>
 
-        {/* Prev / Next Footer */}
-        <div
-          className={`flex items-center justify-between gap-4 px-6 sm:px-12 py-4 border-t ${
-            paperMode
-              ? 'border-[#D8D0C0] bg-[#EAE2D2]'
-              : 'border-[#222732] bg-[#0A0D12]'
-          }`}
-        >
-          <button
-            type="button"
-            disabled={!onPrev}
-            onClick={onPrev ?? undefined}
-            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-              onPrev
-                ? paperMode
-                  ? 'text-[#161513] hover:bg-[#DDD3C0] cursor-pointer'
-                  : 'text-[#E8DFC8] hover:bg-[#161C26] cursor-pointer'
-                : 'opacity-35 cursor-not-allowed'
-            }`}
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Newer Story</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={!onNext}
-            onClick={onNext ?? undefined}
-            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-              onNext
-                ? paperMode
-                  ? 'text-[#161513] hover:bg-[#DDD3C0] cursor-pointer'
-                  : 'text-[#E8DFC8] hover:bg-[#161C26] cursor-pointer'
-                : 'opacity-35 cursor-not-allowed'
-            }`}
-          >
-            <span>Older Story</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <nav aria-label="Adjacent stories" className="flex flex-wrap justify-between gap-4 border-t border-current/20 px-6 sm:px-12 py-6">
+          {newerStory && (
+            <a href={storyPath(newerStory.id)} className="inline-flex items-center gap-2 underline">
+              <ArrowLeft className="w-4 h-4" /> Newer story
+            </a>
+          )}
+          {olderStory && (
+            <a href={storyPath(olderStory.id)} className="ml-auto inline-flex items-center gap-2 underline">
+              Older story <ArrowRight className="w-4 h-4" />
+            </a>
+          )}
+        </nav>
       </div>
-    </div>
+    </main>
   );
 };
