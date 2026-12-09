@@ -921,11 +921,11 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                     <label className="inline-flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
-                        checked={config.clock.showSeconds}
+                        checked={config.clock.displaySeconds}
                         onChange={(e) =>
                           onUpdateConfig({
                             ...config,
-                            clock: { ...config.clock, showSeconds: e.target.checked },
+                            clock: { ...config.clock, displaySeconds: e.target.checked },
                           })
                         }
                         className="accent-[#C4A35A]"
