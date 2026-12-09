@@ -454,24 +454,22 @@ export default function App() {
               </div>
             </div>
 
-            {/* Full introduction — preserved below the fold as reading content */}
-            <div className="mt-10 sm:mt-12 pt-8 sm:pt-10 border-t border-[#DED5C3] dark:border-[#1B1F28] max-w-[68ch]">
-              <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6820] dark:text-[#C4A35A]">
-                Introduction
-              </p>
-              <p className="mt-4 text-base sm:text-[17px] leading-[1.75] text-[#3B362F] dark:text-[#C8BEA8]">
-                I’ve built off-grid solar resorts on Palawan Island from bare land—handling
-                environmental clearances (ECC), municipal &amp; village permitting (LGU),
-                corporate structuring (SEC), national tax compliance (BIR), and business
-                automations through{' '}
-                <span className="text-[#161513] dark:text-[#E8DFC8] font-medium">
-                  merQato.digital
-                </span>{' '}
-                implementing ICM (Interpretable Context Methodology). Now I work from a laptop
-                between Palawan and Vietnam on open-source data security and our own private
-                models.
-              </p>
-            </div>
+            <section aria-labelledby="intro-heading" className="mt-10 grid items-center gap-6 border-t border-[#DED5C3] pt-8 sm:mt-12 sm:pt-10 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-12 dark:border-[#1B1F28]">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.22em]">Introduction</p>
+                <h2 id="intro-heading" className="mt-4 max-w-[23ch] font-display text-4xl font-semibold leading-[1.06] sm:text-5xl lg:text-6xl">
+                  I want more time to <em className="text-[#D6001C] dark:text-[#FF5369]">enjoy where I am.</em>
+                </h2>
+                <div className="mt-5 max-w-[62ch] space-y-4 text-base leading-relaxed text-[#3B362F] sm:text-[17px] dark:text-[#C8BEA8]">
+                  <p>For years, I organized my work with drop-down folders so I could find what I needed and get on with my day. I still want that same feeling now, even when there’s a lot more going on.</p>
+                  <p>That’s what we’re building at MerQato Digital. We use ICM files to give our automations clear instructions, the records they need, and rules for when to ask us. The routine work happens in the background. I can check what ran and what needs my attention, then get back to my day.</p>
+                  <p>We’re building this for people and small teams anywhere who want more of their time back.</p>
+                </div>
+              </div>
+              <img src="/assets/field-notes/open-window.webp" alt="An ink drawing of a crimson-tabbed folder beside an open window."
+                width={620} height={797} loading="lazy" decoding="async"
+                className="mx-auto block max-h-[26rem] w-full max-w-xs object-contain md:max-h-none md:max-w-md" />
+            </section>
           </div>
         </section>
 
