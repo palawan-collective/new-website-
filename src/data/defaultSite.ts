@@ -14,6 +14,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     brandMain: 'merQato',
     brandAccent: '.digital',
     navLinks: [
+      { id: 'nav-tools', label: 'Tools', href: '#tools' },
       { id: 'nav-timeline', label: 'Timeline', href: '#timeline' },
       { id: 'nav-pillars', label: 'Field Work', href: '#pillars' },
       { id: 'nav-stack', label: 'Tech Stack', href: '#stack' },

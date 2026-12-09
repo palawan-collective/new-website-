@@ -1,3 +1,4 @@
+import { ToolsSection } from './components/ToolsSection';
 import { StoryMedia } from './components/StoryMedia';
 import { SiteFooter } from './components/SiteFooter';
 import { ExploreMerQato } from './components/ExploreMerQato';
@@ -122,6 +123,9 @@ function loadInitialConfig(): SiteConfig {
         else migratedNavLinks.push(galleryLink);
       }
     }
+    if (!migratedNavLinks.some(link => link.href === '#tools')) {
+      migratedNavLinks.unshift({ id: 'nav-tools', label: 'Tools', href: '#tools' });
+    }
     const migratedClock = {
       ...DEFAULT_SITE_CONFIG.clock,
       ...parsed.clock,
@@ -152,11 +156,13 @@ function loadInitialConfig(): SiteConfig {
 }
 
 function loadInitialTheme(): 'dark' | 'light' {
+  const shared = document.cookie.match(/(?:^|;\s*)merqato_theme=(light|dark)(?:;|$)/)?.[1];
+  if (shared === 'dark' || shared === 'light') return shared;
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    return saved === 'light' ? 'light' : 'dark';
+    return saved === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 
@@ -183,6 +189,9 @@ export default function App() {
   useEffect(() => {
     const isDark = theme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
+    if (location.hostname === 'merqato.digital' || location.hostname.endsWith('.merqato.digital')) {
+      document.cookie = `merqato_theme=${theme}; Domain=merqato.digital; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
+    }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
@@ -251,11 +260,11 @@ export default function App() {
     <div className="min-h-screen bg-[#F5F0E6] text-[#161513] dark:bg-[#080808] dark:text-[#E8DFC8] flex flex-col transition-colors duration-200">
       {/* Header: Unified 3-Zone Navigation + Theme Toggle + Mobile Drawer + Uniform World Digital Clock Bar */}
       <header className="relative z-30 border-b border-[#DED5C3] dark:border-[#1D212B] bg-[#F5F0E6] dark:bg-[#080808] transition-colors">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4 sm:gap-8">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6">
           {/* Zone 1: Single-line brand mark + wordmark */}
           <a
             href="#top"
-            className="inline-flex items-center gap-2.5 sm:gap-3 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A6820] dark:focus-visible:ring-[#C4A35A] rounded-sm"
+            className="inline-flex items-center gap-1.5 sm:gap-3 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A6820] dark:focus-visible:ring-[#C4A35A] rounded-sm"
           >
             <BrandMark className="w-7 h-4 sm:w-8 sm:h-5" />
             <span className="font-sans text-base sm:text-lg font-medium tracking-tight text-[#161513] dark:text-[#E8DFC8]">
@@ -265,7 +274,7 @@ export default function App() {
           </a>
 
           {/* Zone 2: Editable single-line navigation links */}
-          <nav className="hidden md:flex items-center gap-5 lg:gap-7 text-sm text-[#5A5347] dark:text-[#B8AE99]">
+          <nav className="hidden lg:flex items-center gap-5 lg:gap-7 text-sm text-[#5A5347] dark:text-[#B8AE99]">
             {siteConfig.header.navLinks.map((link) => (
               <a
                 key={link.id}
@@ -292,7 +301,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setContactOpen(true)}
-              className="px-3.5 sm:px-4 py-2 text-xs font-medium rounded-md bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-[#080808] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4A35A]"
+              className="hidden min-[380px]:inline-flex px-2 sm:px-4 py-2 text-xs font-medium rounded-md bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-[#080808] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4A35A]"
             >
               {siteConfig.header.ctaLabel}
             </button>
@@ -300,7 +309,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border border-[#D4CBB8] dark:border-[#222733] bg-[#ECE4D4] dark:bg-[#0D1117] text-[#161513] dark:text-[#E8DFC8] hover:border-[#8A6820] dark:hover:border-[#C4A35A] transition-colors cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border border-[#D4CBB8] dark:border-[#222733] bg-[#ECE4D4] dark:bg-[#0D1117] text-[#161513] dark:text-[#E8DFC8] hover:border-[#8A6820] dark:hover:border-[#C4A35A] transition-colors cursor-pointer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
             >
@@ -312,7 +321,7 @@ export default function App() {
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
           <nav
-            className="md:hidden border-t border-[#DED5C3] dark:border-[#181C24] bg-[#ECE4D4] dark:bg-[#0A0D12] px-4 py-3 space-y-1"
+            className="lg:hidden border-t border-[#DED5C3] dark:border-[#181C24] bg-[#ECE4D4] dark:bg-[#0A0D12] px-4 py-3 space-y-1"
             aria-label="Mobile navigation"
           >
             {siteConfig.header.navLinks.map((link) => (
@@ -325,6 +334,10 @@ export default function App() {
                 {link.label}
               </a>
             ))}
+            <button type="button" onClick={() => { setMobileMenuOpen(false); setContactOpen(true); }}
+              className="block min-h-11 px-2 text-left text-sm underline min-[380px]:hidden">
+              {siteConfig.header.ctaLabel}
+            </button>
           </nav>
         )}
 
@@ -412,6 +425,8 @@ export default function App() {
             </div>
 
             <ExploreMerQato />
+
+            <ToolsSection />
 
             <section aria-labelledby="intro-heading" className="mt-10 grid items-center gap-6 border-t border-[#DED5C3] pt-8 sm:mt-12 sm:pt-10 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-12 dark:border-[#1B1F28]">
               <div>
