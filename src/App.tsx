@@ -1,17 +1,15 @@
+import { SiteFooter } from './components/SiteFooter';
 import { ExploreMerQato } from './components/ExploreMerQato';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   ArrowUpDown,
-  ExternalLink,
-  Mail,
   MapPin,
   Menu,
   Moon,
   Rss,
   Search,
-  Settings,
   ShieldCheck,
   Sun,
   Terminal,
@@ -21,7 +19,6 @@ import { AdminBackoffice } from './components/AdminBackoffice';
 import { BrandMark, GoldenArcBackdrop } from './components/BrandMark';
 import { StoryPage } from './components/StoryPage';
 import { storyCovers, storyPath } from './data/storyCovers';
-import { SocialPlatformIcon } from './components/SocialIcons';
 import { SovereignMotionDiagram } from './components/SovereignMotionDiagram';
 import { TechStackSection } from './components/TechStackSection';
 import { GallerySection } from './components/GallerySection';
@@ -213,7 +210,6 @@ export default function App() {
     });
   }, [sortedStories, activeCategory, searchQuery]);
 
-  const visibleSocials = siteConfig.footer.socials.filter((s) => s.enabled && s.url.trim());
   const isDark = theme === 'dark';
   const prefersReducedMotion = useReducedMotion();
 
@@ -317,16 +313,6 @@ export default function App() {
                 {link.label}
               </a>
             ))}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setAdminOpen(true);
-              }}
-              className="w-full text-left py-2 px-2 text-sm text-[#8A6820] dark:text-[#C4A35A] hover:underline rounded-md cursor-pointer"
-            >
-              Admin Backoffice
-            </button>
           </nav>
         )}
 
@@ -464,14 +450,7 @@ export default function App() {
                 <span>{sortOrder === 'newest' ? 'Newest First' : 'Origin First'}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setAdminOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-[#8A6820]/50 dark:border-[#C4A35A]/45 bg-[#ECE4D4] dark:bg-[#0D1117] text-[#161513] dark:text-[#E8DFC8] hover:border-[#161513] dark:hover:border-[#C4A35A] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Settings className="w-3.5 h-3.5 text-[#8A6820] dark:text-[#C4A35A]" />
-                <span>Admin Backoffice</span>
-              </button>
+
             </div>
           </div>
 
@@ -776,140 +755,7 @@ export default function App() {
         <GallerySection config={siteConfig.gallery} />
       </main>
 
-      {/* Professional Institutional Footer with Socials, Our Sites, Disclaimers & Copyright */}
-      <footer className="border-t border-[#DED5C3] dark:border-[#1D212B] bg-[#ECE4D4] dark:bg-[#060607] transition-colors">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-14">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-[#D4CBB8] dark:border-[#181C24]">
-            {/* Brand, Email & Social Icons */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="inline-flex items-center gap-3">
-                <BrandMark className="w-7 h-4" />
-                <span className="font-sans text-base font-medium tracking-tight text-[#161513] dark:text-[#E8DFC8]">
-                  {siteConfig.header.brandMain}
-                  <span className="text-[#D6001C]">{siteConfig.header.brandAccent}</span>
-                </span>
-              </div>
-
-              <p className="text-sm leading-relaxed text-[#4A443B] dark:text-[#9E9482] max-w-md">
-                {siteConfig.footer.tagline}
-              </p>
-
-              <div className="pt-1">
-                <a
-                  href={`mailto:${siteConfig.header.contactEmail}`}
-                  className="inline-flex items-center gap-2 text-sm font-mono text-[#8A6820] dark:text-[#C4A35A] hover:text-[#161513] dark:hover:text-[#E8DFC8] transition-colors"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>{siteConfig.header.contactEmail}</span>
-                </a>
-              </div>
-
-              {/* Modern Lucide-style Social Media Bar */}
-              {visibleSocials.length > 0 && (
-                <div className="pt-2 flex flex-wrap items-center gap-2.5">
-                  {visibleSocials.map((soc) => (
-                    <a
-                      key={soc.id}
-                      href={soc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={soc.label}
-                      title={soc.label}
-                      className="field-social"
-                    >
-                      <SocialPlatformIcon platform={soc.platform} className="w-[19px] h-[19px]" />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Navigation & Editorial Resources */}
-            <div className="lg:col-span-3 space-y-3">
-              <h3 className="font-display text-lg font-semibold text-[#161513] dark:text-[#E8DFC8]">
-                Navigation
-              </h3>
-              <ul className="space-y-2 text-sm text-[#4A443B] dark:text-[#9E9482]">
-                {siteConfig.header.navLinks.map((link) => (
-                  <li key={link.id}>
-                    <a
-                      href={link.href}
-                      className="hover:text-[#161513] dark:hover:text-[#E8DFC8] transition-colors"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setRssOpen(true)}
-                    className="hover:text-[#161513] dark:hover:text-[#E8DFC8] transition-colors cursor-pointer"
-                  >
-                    RSS 2.0 XML Feed
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setAdminOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-[#8A6820] dark:text-[#C4A35A] hover:underline transition-colors cursor-pointer"
-                  >
-                    <Settings className="w-3.5 h-3.5" />
-                    <span>Admin Backoffice</span>
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            {/* Our Sites & Network URLs */}
-            <div className="lg:col-span-4 space-y-3">
-              <h3 className="font-display text-lg font-semibold text-[#161513] dark:text-[#E8DFC8]">
-                Our Sites &amp; Projects
-              </h3>
-              {siteConfig.footer.ourSites.length === 0 ? (
-                <p className="text-xs text-[#5A5347] dark:text-[#7D7565]">
-                  No external site URLs configured. Add links in Admin Backoffice.
-                </p>
-              ) : (
-                <ul className="space-y-3">
-                  {siteConfig.footer.ourSites.map((site) => (
-                    <li key={site.id} className="text-sm">
-                      <a
-                        href={site.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-medium text-[#161513] dark:text-[#E8DFC8] hover:text-[#D6001C] dark:hover:text-[#C4A35A] transition-colors"
-                      >
-                        <span>{site.label}</span>
-                        <ExternalLink className="w-3 h-3 text-[#6D6456] dark:text-[#9E9482]" />
-                      </a>
-                      {site.description && (
-                        <p className="text-xs text-[#5A5347] dark:text-[#8F8674] mt-0.5">
-                          {site.description}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-
-          {/* Disclaimers & Copyright */}
-          <div className="pt-8 space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs leading-relaxed text-[#5A5347] dark:text-[#7D7565]">
-              <p>{siteConfig.footer.regulatoryDisclaimer}</p>
-              <p>{siteConfig.footer.privacyNotice}</p>
-            </div>
-
-            <div className="pt-4 border-t border-[#D4CBB8] dark:border-[#14171E] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#5A5347] dark:text-[#8F8674]">
-              <p>{siteConfig.footer.copyrightText}</p>
-              <p className="font-mono text-[11px]">Palawan Island · London · Texas</p>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter config={siteConfig} onAdmin={() => setAdminOpen(true)} />
 
       {/* Interactive Modals */}
       <RssModal
