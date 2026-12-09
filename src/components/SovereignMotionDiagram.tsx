@@ -22,7 +22,7 @@ const STAGES = [
     label: 'Automations',
     title: 'Run the reporting workflow',
     detail: 'The workflow turns that assembled context into a stock report the resort manager can review against the source records.',
-    alt: 'A finished stock report with a crimson check mark emerges from an office printer.',
+    alt: 'A hand pulls crimson thread through the finished report, binding it to its source records.',
   },
 ];
 
