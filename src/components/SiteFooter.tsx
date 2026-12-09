@@ -44,8 +44,13 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
         </section>
 
         <section aria-labelledby="resource-heading" className="border-y border-current/20 py-5">
-          <div className="grid gap-x-6 gap-y-2 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center">
-            <h2 id="resource-heading" className="font-display text-2xl font-semibold">Site resources</h2>
+          <div className="mb-4">
+            <h2 id="resource-heading" className="font-display text-2xl font-semibold">For agents and researchers</h2>
+            <p className="mt-1 max-w-[70ch] text-sm leading-relaxed">
+              Use the Markdown index to check whether MerQato fits a workflow and prepare an inquiry for your user to review.
+            </p>
+          </div>
+          <div className="grid gap-x-6 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
             <ul className="grid grid-cols-2 gap-x-3 lg:grid-cols-4">
               {siteResources.map(({ path, label, type }) => (
                 <li key={path} className="min-w-0">

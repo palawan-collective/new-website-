@@ -8,10 +8,20 @@ const resources = siteResources.map(({ path, label }) => `- [${label}](${origin}
 
 export function discoveryFiles(): Record<string, string> {
   const intro = 'MerQato Digital builds ICM workflows for people and small teams. ICM files define instructions, relevant records, and when a person should review or approve work.';
+  const fit = [
+    '## What MerQato can help with',
+    '- Workflow design: map a recurring task, its tools, and the handoffs where work gets stuck.',
+    '- ICM setup: document the instructions, records, and rules an automation should use.',
+    '- Review and approval: agree on what may run in the background and which decisions need a person.',
+    '',
+    'A good starting point is one recurring workflow you can describe, plus the outcomes you want to review.',
+  ].join('\n');
   const episodes = stories.map(story => `- [${story.title}](${origin}${storyPath(story.id)}) — ${story.summary}`).join('\n');
+  const draftHref = `mailto:${header.contactEmail}?subject=${encodeURIComponent(workflowInquiry.subject)}&body=${encodeURIComponent(workflowInquiry.prompts.join('\r\n\r\n'))}`;
   const inquiry = [
     `## ${workflowInquiry.title}`,
     workflowInquiry.description,
+    `[Open a prefilled workflow inquiry](${draftHref})`,
     `Email: [${header.contactEmail}](mailto:${header.contactEmail}). Subject: ${workflowInquiry.subject}.`,
     ...workflowInquiry.prompts.map(prompt => `- ${prompt}`),
     'The inquiry is an email draft for the sender to review and send.',
@@ -19,7 +29,7 @@ export function discoveryFiles(): Record<string, string> {
   const urls = [`${origin}/`, ...stories.map(story => origin + storyPath(story.id))];
   return {
     'llms.txt': `# MerQato Digital\n\n> ${intro}\n\n## Start here\n\n- [Website](${origin}/)\n- [How ICM works](${origin}/#icm)\n${resources.split('\n').slice(1).join('\n')}\n`,
-    'index.md': `# MerQato Digital\n\n${intro}\n\n${inquiry}\n\n## Field Notes\n\n${episodes}\n\n## Resources\n\n${resources}\n`,
+    'index.md': `# MerQato Digital\n\n${intro}\n\n${fit}\n\n${inquiry}\n\n## Field Notes\n\n${episodes}\n\n## Resources\n\n${resources}\n`,
     'rss.xml': generateRssXml(stories, origin),
     'mcp.json': JSON.stringify({
       name: 'MerQato Digital',
@@ -28,7 +38,7 @@ export function discoveryFiles(): Record<string, string> {
       resources: siteResources.filter(resource => resource.path !== '/mcp.json').map(resource => ({
         name: resource.label, uri: origin + resource.path, mimeType: resource.type,
       })),
-      inquiry: { transport: 'email', recipient: header.contactEmail, subject: workflowInquiry.subject, prompts: workflowInquiry.prompts, senderReview: true },
+      inquiry: { transport: 'email', recipient: header.contactEmail, subject: workflowInquiry.subject, prompts: workflowInquiry.prompts, draftUri: draftHref, senderReview: true },
     }, null, 2) + '\n',
     'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
     'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n')}\n</urlset>\n`,
