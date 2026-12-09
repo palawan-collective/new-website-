@@ -342,9 +342,9 @@ export default function App() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-stretch">
               {/* Left Column: Poster headline, short proof, CTAs */}
-              <div className="lg:col-span-7 flex flex-col justify-between">
+              <div className="min-w-0">
                 <div>
                   <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6820] dark:text-[#C4A35A] mb-4 sm:mb-5">
                     Palawan Island · Open-Source Infrastructure
@@ -358,9 +358,10 @@ export default function App() {
                   </h1>
 
                   <p className="mt-5 sm:mt-6 text-base sm:text-[17px] leading-[1.6] text-[#3B362F] dark:text-[#C8BEA8] max-w-[52ch]">
-                    Off-grid solar resorts built from bare land in Palawan — ECC, LGU, SEC and
-                    BIR handled end-to-end. Now open-source data security and private models,
-                    Palawan to Vietnam.
+                    In 2018, I began running an off-grid resort in San Vicente, Palawan. I handled
+                    the solar power, permits, and day-to-day operations myself. Today, through MerQato
+                    Digital, I build open-source tools that help businesses automate their work and
+                    keep control of their records.
                   </p>
                 </div>
 
@@ -369,33 +370,14 @@ export default function App() {
                     href="#timeline"
                     className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-[#080808] hover:opacity-90 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6001C] dark:focus-visible:ring-[#C4A35A]"
                   >
-                    <span>Read the Timeline</span>
+                    <span>Read the Field Notes</span>
                     <ArrowRight className="w-4 h-4" />
                   </a>
-                  {sortedStories[0] && (
-                    <a
-                      href={storyPath(sortedStories[0].id)}
-                      className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium border border-[#CBBFA8] dark:border-[#C4A35A]/45 text-[#161513] dark:text-[#E8DFC8] hover:border-[#161513] dark:hover:border-[#C4A35A] bg-[#ECE4D4]/60 dark:bg-transparent dark:hover:bg-[#0D1117] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6001C] dark:focus-visible:ring-[#C4A35A]"
-                    >
-                      <span>Latest: {sortedStories[0].issueNumber}</span>
-                    </a>
-                  )}
                 </div>
               </div>
 
-              {/* Right Column: Engraved editorial plate */}
-              <div className="lg:col-span-5 flex">
-                <figure className="w-full border border-[#161513]/70 dark:border-[#E8DFC8]/30 bg-[#ECE4D4] dark:bg-[#0D1117] p-5 sm:p-7 flex flex-col">
-                  <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#D4CBB8] dark:border-[#1E232E]">
-                    <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#161513] dark:text-[#E8DFC8]">
-                      Plate N° 01
-                    </span>
-                    <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#6D6456] dark:text-[#8F8674] tabular-nums">
-                      Field Arc · 2023 – Present
-                    </span>
-                  </div>
-
-                  <div className="mt-5 overflow-hidden bg-[#F5F0E6]">
+              <figure className="min-w-0 flex flex-col">
+                <div className="overflow-hidden bg-[#F5F0E6] lg:flex-1 lg:relative">
                     <motion.img
                       src="/assets/field-notes/sovereign-fingerprint.webp"
                       alt="A hand lifts a translucent sheet bearing a crimson fingerprint from a stack of field records."
@@ -405,46 +387,13 @@ export default function App() {
                       initial={prefersReducedMotion ? false : { scale: 1.055 }}
                       animate={{ scale: 1 }}
                       transition={{ duration: 1.2, ease: 'easeOut' }}
-                      className="block h-auto w-full"
+                      className="block h-auto w-full lg:absolute lg:inset-0 lg:h-full lg:object-cover lg:object-[58%_center]"
                     />
-                  </div>
-
-                  <figcaption className="mt-5 pt-4 border-t border-[#D4CBB8] dark:border-[#1E232E] flex flex-col flex-1">
-                    <div>
-                      <p className="font-display text-xl font-semibold text-[#161513] dark:text-[#E8DFC8] leading-tight">
-                        Sovereign data, by hand.
-                      </p>
-                      <p className="mt-1 text-sm leading-snug text-[#5A5347] dark:text-[#9E9482]">
-                        Your records, your fingerprint — no proprietary keys, no black box.
-                      </p>
-                    </div>
-
-                    <div className="mt-5 grid grid-cols-1 gap-3.5">
-                      <div>
-                        <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#6D6456] dark:text-[#8F8674]">
-                          Platform Built
-                        </p>
-                        <p className="mt-0.5 text-sm font-medium text-[#161513] dark:text-[#E8DFC8] leading-snug">
-                          Automations for Businesses · Implementing ICM (Interpretable Context Methodology)
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#6D6456] dark:text-[#8F8674]">
-                          Current Focus
-                        </p>
-                        <p className="mt-0.5 text-sm font-medium text-[#D6001C] dark:text-[#E60023] leading-snug">
-                          Data Security &amp; Local Models
-                        </p>
-                      </div>
-                    </div>
-
-                    <p className="mt-auto pt-5 text-xs leading-relaxed text-[#5A5347] dark:text-[#9E9482]">
-                      Zero proprietary Google or Gemini API keys. Open-source workflows built to run
-                      on real terrain—from coastal solar rooms to laptops in Vietnam and Palawan.
-                    </p>
-                  </figcaption>
-                </figure>
-              </div>
+                </div>
+                <figcaption className="mt-3 font-display text-2xl font-semibold leading-tight">
+                  Sovereign data, by hand.
+                </figcaption>
+              </figure>
             </div>
 
             <div className="mt-10 sm:mt-12 mx-auto w-full max-w-4xl">
