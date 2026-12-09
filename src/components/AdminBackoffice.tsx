@@ -1,3 +1,6 @@
+import { exportStoryRelease } from '../data/storyPublishing';
+import { describeStoryFile, saveStoryMedia, STORY_MEDIA_TYPES } from '../data/storyMedia';
+import { StoryMedia } from './StoryMedia';
 import React, { useEffect, useState } from 'react';
 import {
   Check,
@@ -27,6 +30,8 @@ interface AdminBackofficeProps {
   config: SiteConfig;
   onUpdateConfig: (next: SiteConfig) => void;
   onClose: () => void;
+  onPreviewStories: () => void;
+  onSaveStories: (stories: StoryEntry[]) => void;
 }
 
 type AdminTab = 'stories' | 'stack' | 'gallery' | 'header' | 'footer' | 'backup';
@@ -47,7 +52,8 @@ function createBlankStory(nextNum: number): StoryEntry {
   return {
     id: `story-${Date.now()}`,
     issueNumber: `N° ${String(nextNum).padStart(2, '0')}`,
-    dateLabel: 'December 2026',
+    dateLabel: new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date()),
+    visible: false,
     isoDate,
     location: 'Palawan Island',
     era: 'Now',
@@ -56,7 +62,7 @@ function createBlankStory(nextNum: number): StoryEntry {
     title: '',
     highlightWord: '',
     summary: '',
-    readTime: '4 min read',
+    readTime: '',
     illustration: 'sovereign-node',
     pullQuote: '',
     paragraphs: [''],
@@ -69,6 +75,8 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   config,
   onUpdateConfig,
   onClose,
+  onPreviewStories,
+  onSaveStories,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('stories');
   const [editingStory, setEditingStory] = useState<StoryEntry | null>(null);
@@ -78,6 +86,10 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const [importText, setImportText] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [storyError, setStoryError] = useState('');
+  const [mediaFile, setMediaFile] = useState<File>();
+  const [storyBusy, setStoryBusy] = useState(false);
+  const [exportError, setExportError] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   // Local editable form state for a story's paragraphs & tags
   const [tagsDraft, setTagsDraft] = useState('');
@@ -109,7 +121,21 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
     window.setTimeout(() => setStatusMessage(''), 2400);
   };
 
+  const exportRelease = async () => {
+    setExporting(true);
+    setExportError('');
+    try {
+      await exportStoryRelease(config.stories);
+      notify('Release exported.');
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Could not export the release.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const openStoryEditor = (story: StoryEntry | null) => {
+    setMediaFile(undefined);
     if (story) {
       setEditingStory({ ...story, fieldNotes: story.fieldNotes.map((n) => ({ ...n })) });
       setTagsDraft(story.tags.join(', '));
@@ -125,11 +151,11 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
     setStoryError('');
   };
 
-  const handleSaveStory = (e: React.FormEvent) => {
+  const handleSaveStory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingStory) return;
-    if (!editingStory.title.trim() || !editingStory.summary.trim() || !paragraphsDraft.trim()) {
-      setStoryError('Title, summary, and story body are required.');
+    if (!editingStory || storyBusy) return;
+    if (editingStory.visible !== false && (!editingStory.title.trim() || !editingStory.summary.trim() || !paragraphsDraft.trim())) {
+      setStoryError('Add a title, summary, and body before marking this story visible.');
       return;
     }
 
@@ -154,7 +180,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       title: editingStory.title.trim(),
       highlightWord: editingStory.highlightWord?.trim() || undefined,
       summary: editingStory.summary.trim(),
-      pullQuote: editingStory.pullQuote.trim() || editingStory.summary.trim(),
+      pullQuote: editingStory.pullQuote.trim(),
       tags: tags.length ? tags : ['field-note'],
       paragraphs,
       fieldNotes: cleanNotes,
@@ -166,9 +192,20 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       ? [finalized, ...config.stories]
       : config.stories.map((s) => (s.id === finalized.id ? finalized : s));
 
-    onUpdateConfig({ ...config, stories: nextStories });
-    setEditingStory(null);
-    notify(isNewStory ? 'Story added to timeline.' : 'Story updated.');
+    setStoryBusy(true);
+    try {
+      if (mediaFile && finalized.media?.source.kind === 'file') {
+        await saveStoryMedia(finalized.media.source.key, mediaFile);
+      }
+      onSaveStories(nextStories);
+      setEditingStory(null);
+      setMediaFile(undefined);
+      notify('Saved in this browser.');
+    } catch {
+      setStoryError('Could not save this story. Check available browser storage and try again.');
+    } finally {
+      setStoryBusy(false);
+    }
   };
 
   const handleDeleteStory = (id: string) => {
@@ -362,6 +399,17 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
           {/* TAB 1: STORIES & TIMELINE */}
           {activeTab === 'stories' && !editingStory && (
             <div className="space-y-6">
+              <div className="space-y-3 rounded-md border border-[#2D3340] p-4">
+                <p className="text-sm">Edits and device uploads stay in this browser. Checked stories appear in the preview and in the release. To publish, add the exported files to the repository and deploy through Vercel.</p>
+                <div className="flex flex-wrap gap-3">
+                  <button type="button" onClick={onPreviewStories} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm">Preview checked stories</button>
+                  <button type="button" disabled={exporting} onClick={exportRelease} className="rounded-md bg-[#C4A35A] px-3 py-2 text-sm font-medium text-[#080808] disabled:opacity-50">
+                    {exporting ? 'Preparing release…' : 'Export publish package'}
+                  </button>
+                </div>
+                {exportError && <p role="alert" className="text-sm text-[#FF6678]">{exportError}</p>}
+              </div>
+
               {/* Timeline Heading Settings */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-lg border border-[#222732] bg-[#080808]">
                 <div>
@@ -411,7 +459,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
               <div className="divide-y divide-[#1E232E] border border-[#222732] rounded-lg overflow-hidden bg-[#080808]">
                 {config.stories.length === 0 ? (
                   <div className="p-8 text-center text-sm text-[#9E9482]">
-                    No stories in timeline. Click "Add New Story" to publish one.
+                    No stories yet. Choose “Add New Story” to start a draft.
                   </div>
                 ) : (
                   config.stories.map((story) => (
@@ -424,14 +472,31 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                           {story.issueNumber} · {story.dateLabel} ({story.isoDate}) · {story.location}
                         </div>
                         <p className="mt-1 font-display text-lg font-semibold text-[#E8DFC8] truncate">
-                          {story.title}
+                          {story.title || "Untitled draft"}
                         </p>
                         <p className="text-xs text-[#9E9482] truncate mt-0.5">
                           {CATEGORY_LABELS[story.category]} · {story.tags.join(', ')}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="inline-flex min-h-10 items-center gap-2 text-sm">
+                          <input type="checkbox" checked={story.visible !== false}
+                            onChange={event => {
+                              const visible = event.target.checked;
+                              if (visible && (!story.title.trim() || !story.summary.trim() || !story.paragraphs.some(p => p.trim()))) {
+                                setExportError('Complete the title, summary, and body before showing this story.');
+                                return;
+                              }
+                              setExportError('');
+                              try {
+                                onSaveStories(config.stories.map(item => item.id === story.id ? { ...item, visible } : item));
+                              } catch {
+                                setExportError('Could not save visibility. Check available browser storage.');
+                              }
+                            }} />
+                          Visible
+                        </label>
                         <button
                           type="button"
                           onClick={() => openStoryEditor(story)}
@@ -497,6 +562,50 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                   {storyError}
                 </div>
               )}
+
+
+              <div className="flex flex-wrap gap-4 text-sm">
+                <label className="inline-flex min-h-10 items-center gap-2">
+                  <input type="checkbox" checked={editingStory.visible !== false} onChange={e => setEditingStory({ ...editingStory, visible: e.target.checked })} />
+                  Visible
+                </label>
+                <label className="inline-flex min-h-10 items-center gap-2">
+                  <input type="checkbox" checked={editingStory.featured ?? false} onChange={e => setEditingStory({ ...editingStory, featured: e.target.checked })} />
+                  Featured
+                </label>
+              </div>
+              <div className="space-y-3">
+                <label className="block text-sm">Story image or video
+                  <input type="file" accept={Object.keys(STORY_MEDIA_TYPES).join(',')} className="mt-2 block max-w-full text-sm"
+                    onChange={event => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = '';
+                      if (!file) return;
+                      try {
+                        const media = describeStoryFile(file);
+                        setEditingStory({ ...editingStory, media });
+                        setMediaFile(file);
+                        setStoryError('');
+                      } catch (error) {
+                        setStoryError(error instanceof Error ? error.message : 'Could not open this file.');
+                      }
+                    }} />
+                </label>
+                {editingStory.media && (
+                  <>
+                    <StoryMedia media={editingStory.media} file={mediaFile} className="max-h-52 max-w-full object-contain" />
+                    <label className="block text-sm">Media description
+                      <input type="text" value={editingStory.media.alt}
+                        onChange={e => setEditingStory({ ...editingStory, media: { ...editingStory.media!, alt: e.target.value } })}
+                        className="mt-1 w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2" />
+                    </label>
+                    <button type="button" onClick={() => {
+                      setEditingStory({ ...editingStory, media: undefined });
+                      setMediaFile(undefined);
+                    }} className="text-sm underline">Remove media</button>
+                  </>
+                )}
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
@@ -667,11 +776,12 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs text-[#9E9482] mb-1">
-                  Story Body (separate paragraphs with a blank line)
+                <label htmlFor="story-body" className="block text-xs text-[#9E9482] mb-1">
+                  Story body · {paragraphsDraft.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} words
                 </label>
                 <textarea
-                  rows={6}
+                  id="story-body"
+                  rows={16}
                   value={paragraphsDraft}
                   onChange={(e) => setParagraphsDraft(e.target.value)}
                   className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
@@ -756,9 +866,10 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                 </button>
                 <button
                   type="submit"
+                  disabled={storyBusy}
                   className="px-5 py-2 text-xs font-medium rounded-md bg-[#C4A35A] text-[#080808] hover:bg-[#D2B36D] cursor-pointer"
                 >
-                  Save Story
+                  {storyBusy ? "Saving…" : "Save Story"}
                 </button>
               </div>
             </form>
@@ -1193,7 +1304,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                   Export Open-Source Site Configuration
                 </h3>
                 <p className="text-xs text-[#9E9482] leading-relaxed">
-                  Download your complete site state (stories, timeline, header, clock zones, social links, sites, and disclaimers) as portable JSON.
+                  Download the site settings and story text as JSON. Device uploads stay in this browser. Export a story release to include visible stories and their uploaded media.
                 </p>
                 <button
                   type="button"

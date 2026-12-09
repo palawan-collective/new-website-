@@ -1,3 +1,4 @@
+import { StoryMedia } from './StoryMedia';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Copy, Moon, Sun } from 'lucide-react';
 import { storyToMarkdown } from '../data/defaultSite';
@@ -114,7 +115,9 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
           </h1>
 
           <div className="mb-8">
-            {cover ? (
+            {story.media ? (
+              <StoryMedia media={story.media} className="w-full max-h-[65vh] object-contain bg-[#F5F0E6]" />
+            ) : cover ? (
               <img {...cover} className="w-full max-h-[65vh] object-contain bg-[#F5F0E6]" />
             ) : (
               <EditorialIllustration kind={story.illustration} paperMode={paperMode} className="w-full h-52" />
@@ -141,7 +144,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
           </div>
 
           {/* Pull Quote with clean top/bottom hairline rules */}
-          <blockquote
+          {story.pullQuote && <blockquote
             className={`my-9 py-6 border-y font-display italic text-xl sm:text-2xl leading-snug ${
               paperMode
                 ? 'border-[#CFC6B4] text-[#161513]'
@@ -149,10 +152,10 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
             }`}
           >
             “{story.pullQuote}”
-          </blockquote>
+          </blockquote>}
 
           {/* Structured Field Notes */}
-          <div className="mt-8">
+          {story.fieldNotes.length > 0 && <div className="mt-8">
             <h3
               className={`font-display text-xl font-semibold mb-4 ${
                 paperMode ? 'text-[#161513]' : 'text-[#E8DFC8]'
@@ -189,7 +192,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
                 </div>
               ))}
             </dl>
-          </div>
+          </div>}
         </article>
 
         <nav aria-label="Adjacent stories" className="flex flex-wrap justify-between gap-4 border-t border-current/20 px-6 sm:px-12 py-6">

@@ -1,3 +1,4 @@
+import { StoryMedia } from './components/StoryMedia';
 import { SiteFooter } from './components/SiteFooter';
 import { ExploreMerQato } from './components/ExploreMerQato';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -160,6 +161,15 @@ function loadInitialTheme(): 'dark' | 'light' {
 }
 
 export default function App() {
+  const [storyPreview, setStoryPreview] = useState(() => {
+    try { return sessionStorage.getItem('merqato-story-preview') === 'true'; } catch { return false; }
+  });
+
+  const previewStories = (active: boolean) => {
+    try { sessionStorage.setItem('merqato-story-preview', String(active)); } catch { /* Preview still works on this page. */ }
+    setStoryPreview(active);
+  };
+
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(loadInitialConfig);
   const [theme, setTheme] = useState<'dark' | 'light'>(loadInitialTheme);
   const [activeCategory, setActiveCategory] = useState<StoryCategory | 'all'>('all');
@@ -188,12 +198,14 @@ export default function App() {
     }
   }, [siteConfig]);
 
+  const publicStories = storyPreview ? siteConfig.stories : DEFAULT_SITE_CONFIG.stories;
+
   const sortedStories = useMemo(() => {
-    return [...siteConfig.stories].sort((a, b) => {
+    return publicStories.filter(story => story.visible !== false).sort((a, b) => {
       const diff = new Date(b.isoDate).getTime() - new Date(a.isoDate).getTime();
       return sortOrder === 'newest' ? diff : -diff;
     });
-  }, [siteConfig.stories, sortOrder]);
+  }, [publicStories, sortOrder]);
 
   const filteredStories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -215,7 +227,7 @@ export default function App() {
 
   const storySegment = window.location.pathname.match(/^\/stories\/([^/]+)\/?$/)?.[1];
   if (storySegment) {
-    const stories = [...siteConfig.stories].sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+    const stories = publicStories.filter(story => story.visible !== false).sort((a, b) => b.isoDate.localeCompare(a.isoDate));
     const index = stories.findIndex((story) => encodeURIComponent(story.id) === storySegment);
     if (index < 0) {
       return (
@@ -320,6 +332,12 @@ export default function App() {
       </header>
 
       <main id="top" className="flex-1">
+        {storyPreview && (
+          <div className="flex flex-wrap items-center justify-center gap-x-4 bg-[#161513] px-4 py-2 text-sm text-[#F5F0E6]">
+            <span>Story preview · visible only in this tab</span>
+            <button type="button" onClick={() => previewStories(false)} className="min-h-11 cursor-pointer underline">Exit preview</button>
+          </div>
+        )}
         {/* Hero Section */}
         <section className="relative overflow-hidden border-b border-[#DED5C3] dark:border-[#1B1F28]">
           <GoldenArcBackdrop />
@@ -599,17 +617,18 @@ export default function App() {
                       <div className="flex-1 md:pl-7 pb-6 border-b border-[#DED5C3] dark:border-[#161922] md:border-b-0">
                         <div className="mb-1.5">
                           <span className="text-xs font-mono text-[#5A5347] dark:text-[#9E9482]">
-                            {story.issueNumber} · {story.location} · {story.readTime}
+                            {story.issueNumber} · {story.location} · {story.readTime}{story.featured && ' · Featured'}
                           </span>
                         </div>
 
-                        {storyCovers[story.id] && (
+                        {(story.media || storyCovers[story.id]) && (
                           <a href={storyPath(story.id)} aria-label={story.title} className="block mb-4 focus-visible:outline-2 focus-visible:outline-[#D6001C]">
-                            <img
-                              {...storyCovers[story.id]}
-                              loading="lazy"
-                              className="w-full h-44 sm:h-56 object-cover bg-[#F5F0E6]"
-                            />
+                            {story.media?.kind === 'image' ? (
+                              <StoryMedia media={story.media} className="w-full h-44 sm:h-56 object-cover bg-[#F5F0E6]" />
+                            ) : storyCovers[story.id] ? (
+                              <img {...storyCovers[story.id]} loading="lazy" className="w-full h-44 sm:h-56 object-cover bg-[#F5F0E6]" />
+                            ) : null}
+                            {story.media?.kind === 'video' && <span className="mt-2 inline-block text-sm underline">Watch story video</span>}
                           </a>
                         )}
 
@@ -774,6 +793,16 @@ export default function App() {
         open={adminOpen}
         config={siteConfig}
         onUpdateConfig={setSiteConfig}
+        onSaveStories={(stories) => {
+          const next = { ...siteConfig, stories };
+          localStorage.setItem(SITE_CONFIG_STORAGE_KEY, JSON.stringify(next));
+          setSiteConfig(next);
+        }}
+        onPreviewStories={() => {
+          previewStories(true);
+          setAdminOpen(false);
+          window.location.hash = 'timeline';
+        }}
         onClose={() => setAdminOpen(false)}
       />
     </div>
