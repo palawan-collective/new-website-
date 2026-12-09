@@ -811,7 +811,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setRssOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium rounded-md border border-[#CBBFA8] dark:border-[#262B36] bg-[#ECE4D4] dark:bg-[#0D1117] text-[#161513] dark:text-[#E8DFC8] hover:border-[#161513] dark:hover:border-[#C4A35A]/60 transition-colors cursor-pointer whitespace-nowrap"
+                className="field-cta"
               >
                 <span>Inspect &amp; Download RSS Feed</span>
                 <Rss className="w-4 h-4" aria-hidden="true" />
