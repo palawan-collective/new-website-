@@ -388,7 +388,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         subtitle: 'HEALTH · MEDICAL ICM',
         description: 'Google open models for medical and health applications.',
         logoPreset: 'medgemma',
-        url: 'https://deepmind.google/technologies/gemma/',
+        url: 'https://developers.google.com/health-ai-developer-foundations/medgemma',
       },
       {
         id: 'ai-inkling',
@@ -413,7 +413,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         name: 'Hermes Agent',
         description: 'Orchestrates tasks, coordinates tools and automates business workflows.',
         logoPreset: 'hermes',
-        url: 'https://github.com/NousResearch/hermes-agent',
+        url: 'https://hermesagent.com/',
       },
       {
         id: 'auto-coolify',
