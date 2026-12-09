@@ -118,6 +118,8 @@ export interface AiPlatformEntry {
   description: string;
   logoPreset: EcosystemLogoPreset;
   customImage?: string;
+  /** Shown on the site unless explicitly false (legacy configs default to shown). */
+  enabled?: boolean;
 }
 
 export interface AutomationAgentEntry {
@@ -126,6 +128,8 @@ export interface AutomationAgentEntry {
   description: string;
   logoPreset: EcosystemLogoPreset;
   customImage?: string;
+  /** Shown on the site unless explicitly false (legacy configs default to shown). */
+  enabled?: boolean;
 }
 
 export interface InfraSystemEntry {
@@ -134,6 +138,8 @@ export interface InfraSystemEntry {
   role: string;
   logoPreset: EcosystemLogoPreset;
   customImage?: string;
+  /** Shown on the site unless explicitly false (legacy configs default to shown). */
+  enabled?: boolean;
 }
 
 export interface TechStackConfig {

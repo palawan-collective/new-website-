@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ImagePlus, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, ImagePlus, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { DEFAULT_SITE_CONFIG } from '../data/defaultSite';
 import {
   AiPlatformEntry,
@@ -69,6 +69,36 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
   const [subTab, setSubTab] = useState<StackSubTab>('automations');
   const [confirmRestore, setConfirmRestore] = useState(false);
 
+  // Draft model: edits here are NOT live on the site until Save Changes is pressed.
+  const [draft, setDraft] = useState<TechStackConfig>(techStack);
+  const [justSaved, setJustSaved] = useState(false);
+  const saveTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    setDraft(techStack);
+  }, [techStack]);
+
+  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
+
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(techStack);
+  const visibleAutomationCount = draft.automations.filter((a) => a.enabled !== false).length;
+  const visibleInfraCount = draft.infrastructure.filter((i) => i.enabled !== false).length;
+  const visiblePlatformCount = draft.aiPlatforms.filter((p) => p.enabled !== false).length;
+
+  const handleSave = () => {
+    if (!isDirty) return;
+    onChange(draft);
+    onNotify('Tech Stack saved. Changes are now live on the site.');
+    setJustSaved(true);
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => setJustSaved(false), 2400);
+  };
+
+  const handleDiscard = () => {
+    setDraft(techStack);
+    onNotify('Discarded unsaved Tech Stack changes.');
+  };
+
   const handleUpload = async (
     file: File | undefined,
     applyDataUrl: (url: string) => void
@@ -77,67 +107,69 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
     try {
       const dataUrl = await optimizeImageFile(file);
       applyDataUrl(dataUrl);
-      onNotify(`Uploaded "${file.name}" from device.`);
+      onNotify(`Uploaded "${file.name}" from device. Press Save to apply.`);
     } catch {
       onNotify('Could not read that image file.');
     }
   };
 
-  // Automation & ICM Agents CRUD
+  // Automation & ICM Agents CRUD (draft)
   const addAutomation = () => {
     const next: AutomationAgentEntry = {
       id: `auto-${Date.now()}`,
       name: 'New Agent / Automation',
       description: 'Describe what this workflow or service automates.',
       logoPreset: 'generic',
+      enabled: true,
     };
-    onChange({ ...techStack, automations: [...techStack.automations, next] });
-    onNotify('Added new Automation / ICM (Interpretable Context Methodology) Agent.');
+    setDraft((prev) => ({ ...prev, automations: [...prev.automations, next] }));
+    onNotify('Added new Automation / ICM (Interpretable Context Methodology) Agent. Press Save to apply.');
   };
 
   const updateAutomation = (id: string, patch: Partial<AutomationAgentEntry>) => {
-    onChange({
-      ...techStack,
-      automations: techStack.automations.map((a) => (a.id === id ? { ...a, ...patch } : a)),
-    });
+    setDraft((prev) => ({
+      ...prev,
+      automations: prev.automations.map((a) => (a.id === id ? { ...a, ...patch } : a)),
+    }));
   };
 
   const deleteAutomation = (id: string) => {
-    onChange({
-      ...techStack,
-      automations: techStack.automations.filter((a) => a.id !== id),
-    });
-    onNotify('Removed Automation / ICM (Interpretable Context Methodology) Agent.');
+    setDraft((prev) => ({
+      ...prev,
+      automations: prev.automations.filter((a) => a.id !== id),
+    }));
+    onNotify('Removed Automation / ICM (Interpretable Context Methodology) Agent. Press Save to apply.');
   };
 
-  // Infrastructure & Core Systems CRUD
+  // Infrastructure & Core Systems CRUD (draft)
   const addInfra = () => {
     const next: InfraSystemEntry = {
       id: `infra-${Date.now()}`,
       name: 'New System',
       role: 'INFRASTRUCTURE ROLE',
       logoPreset: 'generic',
+      enabled: true,
     };
-    onChange({ ...techStack, infrastructure: [...techStack.infrastructure, next] });
-    onNotify('Added new Infrastructure System.');
+    setDraft((prev) => ({ ...prev, infrastructure: [...prev.infrastructure, next] }));
+    onNotify('Added new Infrastructure System. Press Save to apply.');
   };
 
   const updateInfra = (id: string, patch: Partial<InfraSystemEntry>) => {
-    onChange({
-      ...techStack,
-      infrastructure: techStack.infrastructure.map((i) => (i.id === id ? { ...i, ...patch } : i)),
-    });
+    setDraft((prev) => ({
+      ...prev,
+      infrastructure: prev.infrastructure.map((i) => (i.id === id ? { ...i, ...patch } : i)),
+    }));
   };
 
   const deleteInfra = (id: string) => {
-    onChange({
-      ...techStack,
-      infrastructure: techStack.infrastructure.filter((i) => i.id !== id),
-    });
-    onNotify('Removed Infrastructure System.');
+    setDraft((prev) => ({
+      ...prev,
+      infrastructure: prev.infrastructure.filter((i) => i.id !== id),
+    }));
+    onNotify('Removed Infrastructure System. Press Save to apply.');
   };
 
-  // ICM Platforms CRUD
+  // ICM Platforms CRUD (draft)
   const addAiPlatform = () => {
     const next: AiPlatformEntry = {
       id: `ai-${Date.now()}`,
@@ -145,24 +177,25 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
       subtitle: 'WORKFLOW · TASKS',
       description: 'Role and tasks handled by this model.',
       logoPreset: 'generic',
+      enabled: true,
     };
-    onChange({ ...techStack, aiPlatforms: [...techStack.aiPlatforms, next] });
-    onNotify('Added new ICM (Interpretable Context Methodology) Platform.');
+    setDraft((prev) => ({ ...prev, aiPlatforms: [...prev.aiPlatforms, next] }));
+    onNotify('Added new ICM (Interpretable Context Methodology) Platform. Press Save to apply.');
   };
 
   const updateAiPlatform = (id: string, patch: Partial<AiPlatformEntry>) => {
-    onChange({
-      ...techStack,
-      aiPlatforms: techStack.aiPlatforms.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-    });
+    setDraft((prev) => ({
+      ...prev,
+      aiPlatforms: prev.aiPlatforms.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+    }));
   };
 
   const deleteAiPlatform = (id: string) => {
-    onChange({
-      ...techStack,
-      aiPlatforms: techStack.aiPlatforms.filter((p) => p.id !== id),
-    });
-    onNotify('Removed ICM (Interpretable Context Methodology) Platform.');
+    setDraft((prev) => ({
+      ...prev,
+      aiPlatforms: prev.aiPlatforms.filter((p) => p.id !== id),
+    }));
+    onNotify('Removed ICM (Interpretable Context Methodology) Platform. Press Save to apply.');
   };
 
   return (
@@ -174,15 +207,15 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
             [
               {
                 id: 'automations',
-                label: `Automation & ICM Agents (${techStack.automations.length})`,
+                label: `Automation & ICM Agents (${visibleAutomationCount}/${draft.automations.length})`,
               },
               {
                 id: 'infrastructure',
-                label: `Infrastructure & Core Systems (${techStack.infrastructure.length})`,
+                label: `Infrastructure & Core Systems (${visibleInfraCount}/${draft.infrastructure.length})`,
               },
               {
                 id: 'aiPlatforms',
-                label: `ICM Platforms (${techStack.aiPlatforms.length})`,
+                label: `ICM Platforms (${visiblePlatformCount}/${draft.aiPlatforms.length})`,
               },
               { id: 'masthead', label: 'Masthead & Banner' },
             ] as { id: StackSubTab; label: string }[]
@@ -206,8 +239,8 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
           <label className="inline-flex items-center gap-2 text-xs text-[#E8DFC8] cursor-pointer">
             <input
               type="checkbox"
-              checked={techStack.enabled}
-              onChange={(e) => onChange({ ...techStack, enabled: e.target.checked })}
+              checked={draft.enabled}
+              onChange={(e) => setDraft((prev) => ({ ...prev, enabled: e.target.checked }))}
               className="accent-[#C4A35A]"
             />
             <span>Show Section</span>
@@ -218,9 +251,11 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  onChange(DEFAULT_SITE_CONFIG.techStack);
+                  setDraft(
+                    JSON.parse(JSON.stringify(DEFAULT_SITE_CONFIG.techStack)) as TechStackConfig
+                  );
                   setConfirmRestore(false);
-                  onNotify('Restored default Tech Stack.');
+                  onNotify('Default Tech Stack loaded. Press Save to apply.');
                 }}
                 className="px-2.5 py-1 text-xs font-medium rounded bg-[#C41414] text-white cursor-pointer"
               >
@@ -270,11 +305,30 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
           </div>
 
           <div className="space-y-3">
-            {techStack.automations.map((item) => (
+            {draft.automations.map((item) => (
               <div
                 key={item.id}
-                className="p-4 rounded-lg border border-[#222732] bg-[#080808] grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+                className={`p-4 rounded-lg border ${item.enabled === false ? 'border-[#5A1F1F] opacity-55' : 'border-[#222732]'} bg-[#080808] grid grid-cols-1 md:grid-cols-12 gap-4 items-center`}
               >
+                {/* Per-product visibility */}
+                <div className="md:col-span-12 flex items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-[#E8DFC8] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={item.enabled !== false}
+                      onChange={(e) => updateAutomation(item.id, { enabled: e.target.checked })}
+                      className="w-4 h-4 accent-[#C4A35A] cursor-pointer"
+                      aria-label={`Show ${item.name} on site`}
+                    />
+                    <span>Show on site</span>
+                  </label>
+                  <span
+                    className={`text-[10px] font-mono uppercase tracking-[0.14em] ${item.enabled === false ? 'text-[#E60023]' : 'text-[#9E9482]'}`}
+                  >
+                    {item.enabled === false ? 'Hidden' : 'Visible'}
+                  </span>
+                </div>
+
                 {/* Logo Preview + Upload From Device */}
                 <div className="md:col-span-3 flex flex-col items-center gap-2">
                   <div className="w-full h-20 rounded-md border border-[#C9BEA8] bg-[#F8F3E8] flex items-center justify-center p-2">
@@ -404,11 +458,30 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
           </div>
 
           <div className="space-y-3">
-            {techStack.infrastructure.map((item) => (
+            {draft.infrastructure.map((item) => (
               <div
                 key={item.id}
-                className="p-4 rounded-lg border border-[#222732] bg-[#080808] grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+                className={`p-4 rounded-lg border ${item.enabled === false ? 'border-[#5A1F1F] opacity-55' : 'border-[#222732]'} bg-[#080808] grid grid-cols-1 md:grid-cols-12 gap-4 items-center`}
               >
+                {/* Per-product visibility */}
+                <div className="md:col-span-12 flex items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-[#E8DFC8] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={item.enabled !== false}
+                      onChange={(e) => updateInfra(item.id, { enabled: e.target.checked })}
+                      className="w-4 h-4 accent-[#C4A35A] cursor-pointer"
+                      aria-label={`Show ${item.name} on site`}
+                    />
+                    <span>Show on site</span>
+                  </label>
+                  <span
+                    className={`text-[10px] font-mono uppercase tracking-[0.14em] ${item.enabled === false ? 'text-[#E60023]' : 'text-[#9E9482]'}`}
+                  >
+                    {item.enabled === false ? 'Hidden' : 'Visible'}
+                  </span>
+                </div>
+
                 {/* Logo Preview + Upload */}
                 <div className="md:col-span-3 flex flex-col items-center gap-2">
                   <div className="w-full h-20 rounded-md border border-[#C9BEA8] bg-[#F8F3E8] flex items-center justify-center p-2">
@@ -535,11 +608,30 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
           </div>
 
           <div className="space-y-3">
-            {techStack.aiPlatforms.map((item) => (
+            {draft.aiPlatforms.map((item) => (
               <div
                 key={item.id}
-                className="p-4 rounded-lg border border-[#222732] bg-[#080808] grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+                className={`p-4 rounded-lg border ${item.enabled === false ? 'border-[#5A1F1F] opacity-55' : 'border-[#222732]'} bg-[#080808] grid grid-cols-1 md:grid-cols-12 gap-4 items-center`}
               >
+                {/* Per-product visibility */}
+                <div className="md:col-span-12 flex items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-[#E8DFC8] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={item.enabled !== false}
+                      onChange={(e) => updateAiPlatform(item.id, { enabled: e.target.checked })}
+                      className="w-4 h-4 accent-[#C4A35A] cursor-pointer"
+                      aria-label={`Show ${item.name} on site`}
+                    />
+                    <span>Show on site</span>
+                  </label>
+                  <span
+                    className={`text-[10px] font-mono uppercase tracking-[0.14em] ${item.enabled === false ? 'text-[#E60023]' : 'text-[#9E9482]'}`}
+                  >
+                    {item.enabled === false ? 'Hidden' : 'Visible'}
+                  </span>
+                </div>
+
                 {/* Logo Preview + Upload */}
                 <div className="md:col-span-3 flex flex-col items-center gap-2">
                   <div className="w-full h-20 rounded-md border border-[#C9BEA8] bg-[#F8F3E8] flex items-center justify-center p-2">
@@ -666,8 +758,8 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
               <label className="block text-xs text-[#9E9482] mb-1">Brand Sub-strip</label>
               <input
                 type="text"
-                value={techStack.mastheadSubtitle}
-                onChange={(e) => onChange({ ...techStack, mastheadSubtitle: e.target.value })}
+                value={draft.mastheadSubtitle}
+                onChange={(e) => setDraft((prev) => ({ ...prev, mastheadSubtitle: e.target.value }))}
                 className="w-full rounded-md border border-[#262B36] bg-[#0D1117] px-3 py-2 text-xs text-[#E8DFC8]"
               />
             </div>
@@ -675,8 +767,8 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
               <label className="block text-xs text-[#9E9482] mb-1">Section Title</label>
               <input
                 type="text"
-                value={techStack.sectionTitle}
-                onChange={(e) => onChange({ ...techStack, sectionTitle: e.target.value })}
+                value={draft.sectionTitle}
+                onChange={(e) => setDraft((prev) => ({ ...prev, sectionTitle: e.target.value }))}
                 className="w-full rounded-md border border-[#262B36] bg-[#0D1117] px-3 py-2 text-xs text-[#E8DFC8]"
               />
             </div>
@@ -684,14 +776,62 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
               <label className="block text-xs text-[#9E9482] mb-1">Crimson Banner Text</label>
               <input
                 type="text"
-                value={techStack.bannerText}
-                onChange={(e) => onChange({ ...techStack, bannerText: e.target.value })}
+                value={draft.bannerText}
+                onChange={(e) => setDraft((prev) => ({ ...prev, bannerText: e.target.value }))}
                 className="w-full rounded-md border border-[#262B36] bg-[#0D1117] px-3 py-2 text-xs text-[#E8DFC8]"
               />
             </div>
           </div>
         </div>
       )}
+
+      {/* Save bar — Tech Stack edits are drafts until saved */}
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#2A3040] bg-[#0A0D12]/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xs">
+        <p className="inline-flex items-center gap-2 text-xs">
+          {isDirty ? (
+            <>
+              <span className="h-2 w-2 rounded-full bg-[#E60023]" aria-hidden="true" />
+              <span className="font-medium text-[#E8DFC8]">Unsaved changes</span>
+              <span className="text-[#9E9482]">— nothing on the site changes until you save.</span>
+            </>
+          ) : (
+            <>
+              <Check className="h-4 w-4 text-[#C4A35A]" aria-hidden="true" />
+              <span className="text-[#9E9482]">All Tech Stack changes saved.</span>
+            </>
+          )}
+        </p>
+
+        <div className="flex items-center gap-2">
+          {isDirty && (
+            <button
+              type="button"
+              onClick={handleDiscard}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-md border border-[#2D3340] text-[#B8AE99] hover:bg-[#161C26] cursor-pointer whitespace-nowrap"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Discard</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={!isDirty}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-md whitespace-nowrap transition-colors ${
+              isDirty
+                ? 'bg-[#C4A35A] text-[#080808] hover:bg-[#D2B36D] cursor-pointer'
+                : 'border border-[#2D3340] text-[#6D6456] cursor-not-allowed'
+            }`}
+          >
+            {justSaved ? (
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{justSaved ? 'Saved' : 'Save Changes'}</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

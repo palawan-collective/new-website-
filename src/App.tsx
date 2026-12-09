@@ -48,10 +48,17 @@ function loadInitialConfig(): SiteConfig {
         ...item,
         subtitle: item.subtitle.replace(/\bAI\b/g, 'ICM'),
         description: replaceLegacyAiTerm(item.description),
+        enabled: item.enabled ?? true,
+      })),
+      automations: rawStack.automations.map((item) => ({
+        ...item,
+        description: replaceLegacyAiTerm(item.description),
+        enabled: item.enabled ?? true,
       })),
       infrastructure: rawStack.infrastructure.map((item) => ({
         ...item,
         role: replaceLegacyAiTerm(item.role),
+        enabled: item.enabled ?? true,
       })),
     };
     const legacyTitleSet = new Set([

@@ -36,6 +36,10 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
 
   if (!config.enabled) return null;
 
+  const visiblePlatforms = config.aiPlatforms.filter((item) => item.enabled !== false);
+  const visibleAutomations = config.automations.filter((item) => item.enabled !== false);
+  const visibleInfrastructure = config.infrastructure.filter((item) => item.enabled !== false);
+
   return (
     <section
       id="stack"
@@ -99,7 +103,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
           </div>
 
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 items-stretch">
-            {config.aiPlatforms.map((item, idx) => (
+            {visiblePlatforms.map((item, idx) => (
               <motion.div
                 key={item.id}
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
@@ -162,7 +166,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
           </div>
 
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-2.5 items-stretch">
-            {config.automations.map((item, idx) => (
+            {visibleAutomations.map((item, idx) => (
               <motion.div
                 key={item.id}
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
@@ -236,7 +240,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
           </div>
 
           <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 items-stretch">
-            {config.infrastructure.map((item, idx) => (
+            {visibleInfrastructure.map((item, idx) => (
               <motion.div
                 key={item.id}
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}

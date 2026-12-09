@@ -304,7 +304,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
               Site Admin Backoffice
             </h2>
             <p className="text-xs text-[#9E9482]">
-              Edit, add, or delete timeline stories, header clocks &amp; links, social URLs, footer sites, and disclaimers. Changes persist automatically.
+              Edit, add, or delete timeline stories, header clocks &amp; links, social URLs, footer sites, and disclaimers. Changes persist automatically — Tech Stack changes apply when you press Save Changes.
             </p>
           </div>
 
@@ -1165,14 +1165,14 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
             </div>
           )}
 
-          {/* TAB: TECH STACK & DEVICE LOGO UPLOADS */}
-          {activeTab === 'stack' && (
+          {/* TAB: TECH STACK & DEVICE LOGO UPLOADS (kept mounted so unsaved draft edits survive tab switches) */}
+          <div className={activeTab === 'stack' ? undefined : 'hidden'}>
             <TechStackAdminTab
               techStack={config.techStack}
               onChange={(nextStack) => onUpdateConfig({ ...config, techStack: nextStack })}
               onNotify={notify}
             />
-          )}
+          </div>
 
           {/* TAB 4: EXPORT / IMPORT / RESET */}
           {activeTab === 'backup' && (
