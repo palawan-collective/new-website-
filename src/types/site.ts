@@ -1,0 +1,156 @@
+export type StoryCategory =
+  | 'now-data-models'
+  | 'merqato-platform'
+  | 'solar-offgrid'
+  | 'permitting-lgu';
+
+export type IllustrationKey =
+  | 'sovereign-node'
+  | 'laptop-route'
+  | 'fingerprint-security'
+  | 'hospitality-ledger'
+  | 'compliance-seal'
+  | 'ecc-coastal'
+  | 'community-compass'
+  | 'solar-microgrid';
+
+export interface StoryEntry {
+  id: string;
+  issueNumber: string;
+  dateLabel: string;
+  isoDate: string;
+  location: string;
+  era: 'Now' | 'Platform' | 'Field Build';
+  category: StoryCategory;
+  tags: string[];
+  title: string;
+  highlightWord?: string;
+  summary: string;
+  readTime: string;
+  illustration: IllustrationKey;
+  pullQuote: string;
+  paragraphs: string[];
+  fieldNotes: {
+    label: string;
+    detail: string;
+  }[];
+}
+
+export interface NavLinkItem {
+  id: string;
+  label: string;
+  href: string;
+}
+
+export interface TimeZoneEntry {
+  id: string;
+  label: string;
+  timeZone: string;
+}
+
+export interface ClockConfig {
+  enabled: boolean;
+  hour12: boolean;
+  showSeconds: boolean;
+  zones: TimeZoneEntry[];
+}
+
+export interface HeaderConfig {
+  brandMain: string;
+  brandAccent: string;
+  navLinks: NavLinkItem[];
+  ctaLabel: string;
+  contactEmail: string;
+}
+
+export type SocialPlatform = 'linkedin' | 'github' | 'forgejo' | 'x';
+
+export interface SocialLinkItem {
+  id: string;
+  platform: SocialPlatform;
+  label: string;
+  url: string;
+  enabled: boolean;
+}
+
+export interface CustomSiteLink {
+  id: string;
+  label: string;
+  url: string;
+  description: string;
+}
+
+export interface FooterConfig {
+  tagline: string;
+  copyrightText: string;
+  regulatoryDisclaimer: string;
+  privacyNotice: string;
+  socials: SocialLinkItem[];
+  ourSites: CustomSiteLink[];
+}
+
+export interface TimelineConfig {
+  heading: string;
+  kicker: string;
+}
+
+export type EcosystemLogoPreset =
+  | 'openai'
+  | 'anthropic'
+  | 'gemini'
+  | 'deepseek'
+  | 'grok'
+  | 'hermes'
+  | 'coolify'
+  | 'cloudflare'
+  | 'upcloud'
+  | 'postgresql'
+  | 'redis'
+  | 'github'
+  | 'vercel'
+  | 'ollama'
+  | 'generic';
+
+export interface AiPlatformEntry {
+  id: string;
+  name: string;
+  subtitle: string;
+  description: string;
+  logoPreset: EcosystemLogoPreset;
+  customImage?: string;
+}
+
+export interface AutomationAgentEntry {
+  id: string;
+  name: string;
+  description: string;
+  logoPreset: EcosystemLogoPreset;
+  customImage?: string;
+}
+
+export interface InfraSystemEntry {
+  id: string;
+  name: string;
+  role: string;
+  logoPreset: EcosystemLogoPreset;
+  customImage?: string;
+}
+
+export interface TechStackConfig {
+  enabled: boolean;
+  mastheadSubtitle: string;
+  sectionTitle: string;
+  bannerText: string;
+  aiPlatforms: AiPlatformEntry[];
+  automations: AutomationAgentEntry[];
+  infrastructure: InfraSystemEntry[];
+}
+
+export interface SiteConfig {
+  header: HeaderConfig;
+  clock: ClockConfig;
+  timeline: TimelineConfig;
+  techStack: TechStackConfig;
+  footer: FooterConfig;
+  stories: StoryEntry[];
+}

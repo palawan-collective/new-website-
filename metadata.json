@@ -1,0 +1,6 @@
+{
+  "name": "merQato.digital — Field Notes & Timeline",
+  "description": "Personal landing page and chronological essay timeline spanning off-grid solar resorts and regulatory execution in Palawan to open-source data security and sovereign models.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
