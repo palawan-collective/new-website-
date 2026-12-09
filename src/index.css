@@ -56,54 +56,35 @@
   }
 }
 
-/* A moving crimson registration mark ties the links to the Field Notes artwork. */
 .field-cta, .field-social {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  isolation: isolate;
   min-height: 44px;
-  border: 1px solid currentColor;
-  font-size: .875rem;
-  font-weight: 550;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
 }
 .field-cta {
   justify-content: space-between;
   gap: 1rem;
-  padding: .65rem .9rem .65rem 1rem;
-  color: #f5f0e6;
-  background: #161513;
-  border-color: #161513;
+  padding: .65rem .95rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: .4rem;
+  font-size: .875rem;
+  font-weight: 550;
   text-align: left;
+  transition: border-color 220ms ease;
 }
 .field-cta span { overflow-wrap: anywhere; }
-.dark .field-cta { color: #161513; background: #f5f0e6; border-color: #f5f0e6; }
-.field-cta.field-cta-plain, .field-social {
-  background: transparent;
-  color: inherit;
-  border-color: color-mix(in srgb, currentColor 24%, transparent);
-}
-.field-social { width: 44px; justify-content: center; }
-.field-cta::after, .field-social::after {
-  content: "";
-  position: absolute;
-  inset: auto 5px -1px;
-  height: 2px;
-  background: #d6001c;
-  transform: scaleX(.2);
-  transform-origin: left;
-  transition: transform 260ms cubic-bezier(.22,.75,.2,1);
-}
+.field-cta:is(:hover,:focus-visible) { border-color: currentColor; }
+.field-social { width: 44px; justify-content: center; border: 0; }
 .field-cta svg, .field-social svg {
   flex: none;
-  transition: transform 260ms cubic-bezier(.22,.75,.2,1);
+  transition: transform 220ms ease;
 }
-.field-cta:is(:hover,:focus-visible)::after, .field-social:is(:hover,:focus-visible)::after { transform: scaleX(1); }
 .field-cta:is(:hover,:focus-visible) svg { transform: translateX(3px); }
-.field-social:is(:hover,:focus-visible) svg { transform: translateY(-3px); }
-.field-cta:focus-visible, .field-social:focus-visible { outline: 2px solid #d6001c; outline-offset: 4px; }
+.field-social:is(:hover,:focus-visible) svg { transform: translateY(-2px); }
+.field-cta:focus-visible, .field-social:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
-  .field-cta::after, .field-social::after, .field-cta svg, .field-social svg { transition: none; }
   .field-cta:is(:hover,:focus-visible) svg, .field-social:is(:hover,:focus-visible) svg { transform: none; }
 }
