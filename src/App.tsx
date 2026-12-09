@@ -138,7 +138,13 @@ function loadInitialConfig(): SiteConfig {
         ...parsed.gallery,
         images: Array.isArray(parsed.gallery?.images) ? parsed.gallery.images : [],
       },
-      footer: { ...DEFAULT_SITE_CONFIG.footer, ...parsed.footer },
+      footer: {
+        ...DEFAULT_SITE_CONFIG.footer,
+        ...parsed.footer,
+        copyrightText: parsed.footer?.copyrightText === '© 2026 merQato.digital · David. All rights reserved.'
+          ? DEFAULT_SITE_CONFIG.footer.copyrightText
+          : parsed.footer?.copyrightText ?? DEFAULT_SITE_CONFIG.footer.copyrightText,
+      },
       stories: migratedStories,
     };
   } catch {
@@ -368,7 +374,7 @@ export default function App() {
                 <div className="mt-7 sm:mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
                   <a
                     href="#timeline"
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-[#080808] hover:opacity-90 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6001C] dark:focus-visible:ring-[#C4A35A]"
+                    className="field-cta"
                   >
                     <span>Read the Field Notes</span>
                     <ArrowRight className="w-4 h-4" />
@@ -797,7 +803,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setContactOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium rounded-md bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-[#080808] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
+                className="field-cta"
               >
                 <span>Write to {siteConfig.header.contactEmail}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -807,8 +813,8 @@ export default function App() {
                 onClick={() => setRssOpen(true)}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium rounded-md border border-[#CBBFA8] dark:border-[#262B36] bg-[#ECE4D4] dark:bg-[#0D1117] text-[#161513] dark:text-[#E8DFC8] hover:border-[#161513] dark:hover:border-[#C4A35A]/60 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Rss className="w-4 h-4 text-[#8A6820] dark:text-[#C4A35A]" />
                 <span>Inspect &amp; Download RSS Feed</span>
+                <Rss className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -856,9 +862,9 @@ export default function App() {
                       rel="noopener noreferrer"
                       aria-label={soc.label}
                       title={soc.label}
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-[#CBBFA8] dark:border-[#222733] bg-[#F5F0E6] dark:bg-[#0D1117] text-[#3B362F] dark:text-[#B8AE99] hover:text-[#161513] dark:hover:text-[#E8DFC8] hover:border-[#161513] dark:hover:border-[#C4A35A] transition-colors"
+                      className="field-social"
                     >
-                      <SocialPlatformIcon platform={soc.platform} className="w-4 h-4" />
+                      <SocialPlatformIcon platform={soc.platform} className="w-[19px] h-[19px]" />
                     </a>
                   ))}
                 </div>
