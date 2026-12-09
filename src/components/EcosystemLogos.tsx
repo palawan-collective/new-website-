@@ -47,17 +47,53 @@ export const MedGemmaLogo: React.FC<{ className?: string }> = ({ className = 'w-
   </svg>
 );
 
-export const InklingLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
-  // Inkling's organic blob mark with its oval hole. The red Thinking
-  // Machines circle from the brand art is intentionally not used.
-  <svg viewBox="0 0 100 100" fill="currentColor" className={className} aria-hidden="true">
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M56 4C70 2 84 8 91 20C98 32 96 44 92 56C97 68 94 84 82 92C68 101 48 100 34 94C20 88 10 78 12 66C13 58 19 54 20 46C21 36 28 20 42 11C47 7 51 5 56 4ZM47.7 44.6A15 11 -18 1 0 76.3 35.4A15 11 -18 1 0 47.7 44.6Z"
-    />
-  </svg>
-);
+export const InklingLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => {
+  // Thinking Machines wordmark (two-line letterforms) — the correct
+  // Inkling brand mark. Wide format (2.6:1): the caller's square-slot width
+  // is swapped for the aspect-matched width for its height, so the wordmark
+  // keeps its proportions in the row instead of collapsing.
+  const HEIGHT_WIDTH: Record<string, string> = { 'h-6': 'w-16', 'h-9': 'w-24', 'h-11': 'w-28' };
+  const heightToken = (className || '').split(/\s+/).find((t) => HEIGHT_WIDTH[t]);
+  const sizing = (className || 'w-6 h-6')
+    .replace(/\bw-\S+/g, heightToken ? HEIGHT_WIDTH[heightToken] : 'w-auto')
+    .trim();
+  return (
+    <svg
+      viewBox="0 0 260 100"
+      style={{ aspectRatio: '260 / 100' }}
+      className={`${sizing} max-w-full shrink-0`}
+      aria-hidden="true"
+      role="img"
+    >
+      <text
+        x="130"
+        y="40"
+        textAnchor="middle"
+        textLength="224"
+        lengthAdjust="spacing"
+        fill="currentColor"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontSize="30"
+        fontWeight={500}
+      >
+        THINKING
+      </text>
+      <text
+        x="130"
+        y="82"
+        textAnchor="middle"
+        textLength="224"
+        lengthAdjust="spacing"
+        fill="currentColor"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontSize="30"
+        fontWeight={500}
+      >
+        MACHINES
+      </text>
+    </svg>
+  );
+};
 
 export const MistralLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
   // Official pixel-M mark (Simple Icons, CC0) in Mistral's brand gradient.

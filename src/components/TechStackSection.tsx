@@ -126,7 +126,7 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                         className="h-7 w-auto max-w-[96px] object-contain shrink-0"
                       />
                     ) : (
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center text-[#141414] dark:text-[#E8DFC8]">
+                      <span className="flex h-7 shrink-0 items-center justify-center text-[#141414] dark:text-[#E8DFC8]">
                         {renderEcosystemLogo(item.logoPreset, 'h-6 w-6', true)}
                       </span>
                     )}
