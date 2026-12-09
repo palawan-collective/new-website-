@@ -14,7 +14,16 @@ export type IllustrationKey =
   | 'community-compass'
   | 'solar-microgrid';
 
+export interface StoryMedia {
+  kind: 'image' | 'video';
+  alt: string;
+  source: { kind: 'file'; key: string; name: string } | { kind: 'url'; url: string };
+}
+
 export interface StoryEntry {
+  visible?: boolean;
+  featured?: boolean;
+  media?: StoryMedia;
   id: string;
   issueNumber: string;
   dateLabel: string;
