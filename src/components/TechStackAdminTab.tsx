@@ -53,13 +53,60 @@ async function optimizeImageFile(file: File): Promise<string> {
         resolve(rawUrl);
         return;
       }
+      // No background fill is ever painted: transparent pixels stay transparent.
       ctx.drawImage(img, 0, 0, targetW, targetH);
+
+      // Trim fully-transparent margins so the artwork itself fills the logo
+      // slot uniformly (logos often ship with large transparent padding).
+      try {
+        const pixels = ctx.getImageData(0, 0, targetW, targetH).data;
+        let minX = targetW;
+        let minY = targetH;
+        let maxX = -1;
+        let maxY = -1;
+        for (let y = 0; y < targetH; y++) {
+          for (let x = 0; x < targetW; x++) {
+            if (pixels[(y * targetW + x) * 4 + 3] > 10) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX >= 0 && (minX > 0 || minY > 0 || maxX < targetW - 1 || maxY < targetH - 1)) {
+          const pad = 2;
+          const cropX = Math.max(0, minX - pad);
+          const cropY = Math.max(0, minY - pad);
+          const cropW = Math.min(targetW - cropX, maxX - minX + 1 + pad * 2);
+          const cropH = Math.min(targetH - cropY, maxY - minY + 1 + pad * 2);
+          const cropped = document.createElement('canvas');
+          cropped.width = cropW;
+          cropped.height = cropH;
+          const cropCtx = cropped.getContext('2d');
+          if (cropCtx) {
+            cropCtx.drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+            resolve(cropped.toDataURL('image/png'));
+            return;
+          }
+        }
+      } catch {
+        // Fall through to the untrimmed PNG below.
+      }
       resolve(canvas.toDataURL('image/png'));
     };
     img.onerror = () => resolve(rawUrl);
     img.src = rawUrl;
   });
 }
+
+// Checkerboard shown behind uploaded logos in Admin so real transparency is
+// visible (a solid preview box would make transparent art look opaque).
+const TRANSPARENT_CHECKER_STYLE: React.CSSProperties = {
+  backgroundImage:
+    'conic-gradient(#434a59 25%, #22262f 0 50%, #434a59 0 75%, #22262f 0)',
+  backgroundSize: '16px 16px',
+};
 
 export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
   techStack,
@@ -331,7 +378,10 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
 
                 {/* Logo Preview + Upload From Device */}
                 <div className="md:col-span-3 flex flex-col items-center gap-2">
-                  <div className="w-full h-20 rounded-md border border-[#C9BEA8] bg-[#F8F3E8] flex items-center justify-center p-2">
+                  <div
+                    style={item.customImage ? TRANSPARENT_CHECKER_STYLE : undefined}
+                    className={`w-full h-20 rounded-md border ${item.customImage ? 'border-[#2D3340]' : 'border-[#C9BEA8] bg-[#F8F3E8]'} flex items-center justify-center p-2`}
+                  >
                     {item.customImage ? (
                       <img
                         src={item.customImage}
@@ -340,7 +390,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       />
                     ) : (
                       <div className="text-[#141414]">
-                        {renderEcosystemLogo(item.logoPreset, 'h-12 w-auto text-[#141414]')}
+                        {renderEcosystemLogo(item.logoPreset, 'h-12 w-auto')}
                       </div>
                     )}
                   </div>
@@ -372,6 +422,9 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       </button>
                     )}
                   </div>
+                  <p className="text-[10px] leading-snug text-[#9E9482] text-center">
+                    Transparent PNG/SVG recommended — transparency is preserved.
+                  </p>
                 </div>
 
                 {/* Fields */}
@@ -484,7 +537,10 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
 
                 {/* Logo Preview + Upload */}
                 <div className="md:col-span-3 flex flex-col items-center gap-2">
-                  <div className="w-full h-20 rounded-md border border-[#C9BEA8] bg-[#F8F3E8] flex items-center justify-center p-2">
+                  <div
+                    style={item.customImage ? TRANSPARENT_CHECKER_STYLE : undefined}
+                    className={`w-full h-20 rounded-md border ${item.customImage ? 'border-[#2D3340]' : 'border-[#C9BEA8] bg-[#F8F3E8]'} flex items-center justify-center p-2`}
+                  >
                     {item.customImage ? (
                       <img
                         src={item.customImage}
@@ -493,7 +549,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       />
                     ) : (
                       <div className="text-[#141414]">
-                        {renderEcosystemLogo(item.logoPreset, 'w-8 h-8 text-[#141414]')}
+                        {renderEcosystemLogo(item.logoPreset, 'w-8 h-8')}
                       </div>
                     )}
                   </div>
@@ -525,6 +581,9 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       </button>
                     )}
                   </div>
+                  <p className="text-[10px] leading-snug text-[#9E9482] text-center">
+                    Transparent PNG/SVG recommended — transparency is preserved.
+                  </p>
                 </div>
 
                 {/* Fields */}
@@ -634,7 +693,10 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
 
                 {/* Logo Preview + Upload */}
                 <div className="md:col-span-3 flex flex-col items-center gap-2">
-                  <div className="w-full h-20 rounded-md border border-[#C9BEA8] bg-[#F8F3E8] flex items-center justify-center p-2">
+                  <div
+                    style={item.customImage ? TRANSPARENT_CHECKER_STYLE : undefined}
+                    className={`w-full h-20 rounded-md border ${item.customImage ? 'border-[#2D3340]' : 'border-[#C9BEA8] bg-[#F8F3E8]'} flex items-center justify-center p-2`}
+                  >
                     {item.customImage ? (
                       <img
                         src={item.customImage}
@@ -643,7 +705,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       />
                     ) : (
                       <div className="text-[#141414]">
-                        {renderEcosystemLogo(item.logoPreset, 'w-7 h-7 text-[#141414]')}
+                        {renderEcosystemLogo(item.logoPreset, 'w-7 h-7')}
                       </div>
                     )}
                   </div>
@@ -675,6 +737,9 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
                       </button>
                     )}
                   </div>
+                  <p className="text-[10px] leading-snug text-[#9E9482] text-center">
+                    Transparent PNG/SVG recommended — transparency is preserved.
+                  </p>
                 </div>
 
                 {/* Fields */}

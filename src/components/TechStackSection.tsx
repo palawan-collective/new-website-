@@ -114,26 +114,22 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                 className="h-full rounded-md border border-[#C9BEA8] dark:border-[#222733] bg-[#F8F3E8] dark:bg-[#0D1117] px-3 py-3.5 flex flex-col justify-between text-center transition-colors"
               >
                 <div>
+                  {/* Uniform logo slot: fixed height, centered, never distorts.
+                      Custom uploads keep their transparency and trim to this height. */}
                   <div className="inline-flex items-center justify-center gap-1.5 min-h-[28px]">
                     {item.customImage ? (
                       <img
                         src={item.customImage}
                         alt={item.name}
                         referrerPolicy="no-referrer"
-                        className="h-6 w-auto max-w-[96px] object-contain"
+                        className="h-7 w-auto max-w-[96px] object-contain shrink-0"
                       />
                     ) : (
-                      renderEcosystemLogo(item.logoPreset, 'w-5 h-5 text-[#141414] dark:text-[#E8DFC8]')
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center text-[#141414] dark:text-[#E8DFC8]">
+                        {renderEcosystemLogo(item.logoPreset, 'h-6 w-6')}
+                      </span>
                     )}
-                    <span
-                      className={`font-sans text-[15px] font-bold tracking-tight ${
-                        item.logoPreset === 'gemini' && !item.customImage
-                          ? 'text-[#4285F4] dark:text-[#669DF6]'
-                          : item.logoPreset === 'deepseek' && !item.customImage
-                          ? 'text-[#3B66F5] dark:text-[#6B8EFF]'
-                          : 'text-[#141414] dark:text-[#E8DFC8]'
-                      }`}
-                    >
+                    <span className="font-sans text-[15px] font-bold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
                       {item.name}
                     </span>
                   </div>
@@ -176,44 +172,26 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                 whileHover={prefersReducedMotion ? undefined : { y: -2 }}
                 className="h-full rounded-md border border-[#C9BEA8] dark:border-[#222733] bg-[#F8F3E8] dark:bg-[#0D1117] px-3.5 py-3 grid grid-cols-[44%_1px_1fr] items-center gap-3 transition-colors"
               >
-                {/* Left Brand Mark Zone */}
+                {/* Left Brand Mark Zone — one uniform slot for every logo */}
                 <div className="flex flex-col items-center justify-center text-center min-h-[72px]">
-                  {item.customImage ? (
-                    <>
+                  <div className="flex h-14 w-full items-center justify-center px-1 text-[#141414] dark:text-[#E8DFC8]">
+                    {item.customImage ? (
                       <img
                         src={item.customImage}
                         alt={item.name}
                         referrerPolicy="no-referrer"
-                        className="max-h-12 max-w-full object-contain"
+                        className="max-h-14 max-w-full object-contain"
                       />
-                      <span className="mt-1 font-sans text-xs font-extrabold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
-                        {item.name}
-                      </span>
-                    </>
-                  ) : item.logoPreset === 'coolify' ? (
-                    renderEcosystemLogo('coolify')
-                  ) : item.logoPreset === 'cloudflare' ? (
-                    <>
-                      {renderEcosystemLogo('cloudflare', 'w-[76px] h-[36px]')}
-                      <span className="mt-0.5 font-sans text-[10.5px] font-extrabold tracking-[0.14em] text-[#141414] dark:text-[#E8DFC8]">
-                        {item.name.toUpperCase()}
-                      </span>
-                    </>
-                  ) : item.logoPreset === 'hermes' ? (
-                    <>
-                      {renderEcosystemLogo('hermes', 'h-12 w-auto')}
-                      <span className="mt-1 font-sans text-[13px] font-extrabold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
-                        {item.name}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      {renderEcosystemLogo(item.logoPreset, 'w-11 h-11 text-[#141414] dark:text-[#E8DFC8]')}
-                      <span className="mt-1 font-sans text-xs font-extrabold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
-                        {item.name}
-                      </span>
-                    </>
-                  )}
+                    ) : item.logoPreset === 'hermes' ? (
+                      // Transparent black line art: invert in dark mode instead of an opaque tile
+                      renderEcosystemLogo('hermes', 'h-12 w-auto dark:invert')
+                    ) : (
+                      renderEcosystemLogo(item.logoPreset, 'h-11 w-11')
+                    )}
+                  </div>
+                  <span className="mt-1 font-sans text-[13px] font-extrabold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
+                    {item.name}
+                  </span>
                 </div>
 
                 {/* Hairline Vertical Divider */}
@@ -250,17 +228,20 @@ export const TechStackSection: React.FC<TechStackSectionProps> = ({ config }) =>
                 whileHover={prefersReducedMotion ? undefined : { y: -2 }}
                 className="h-full rounded-md border border-[#C9BEA8] dark:border-[#222733] bg-[#F8F3E8] dark:bg-[#0D1117] px-2.5 py-3 flex flex-col items-center justify-between text-center transition-colors"
               >
-                <div className="flex flex-col items-center gap-1">
-                  {item.customImage ? (
-                    <img
-                      src={item.customImage}
-                      alt={item.name}
-                      referrerPolicy="no-referrer"
-                      className="h-8 w-auto max-w-[92px] object-contain"
-                    />
-                  ) : (
-                    renderEcosystemLogo(item.logoPreset, 'w-8 h-8 text-[#141414] dark:text-[#E8DFC8]')
-                  )}
+                <div className="flex flex-col items-center gap-1 w-full">
+                  {/* Uniform logo slot: same height/box on every device */}
+                  <div className="flex h-10 w-full items-center justify-center text-[#141414] dark:text-[#E8DFC8]">
+                    {item.customImage ? (
+                      <img
+                        src={item.customImage}
+                        alt={item.name}
+                        referrerPolicy="no-referrer"
+                        className="max-h-10 max-w-full object-contain"
+                      />
+                    ) : (
+                      renderEcosystemLogo(item.logoPreset, 'h-9 w-9')
+                    )}
+                  </div>
                   <span className="font-sans text-[13px] font-bold tracking-tight text-[#141414] dark:text-[#E8DFC8]">
                     {item.name}
                   </span>
