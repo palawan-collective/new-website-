@@ -16,6 +16,12 @@ export function discoveryFiles(): Record<string, string> {
     '',
     'A good starting point is one recurring workflow you can describe, plus the outcomes you want to review.',
   ].join('\n');
+  const instructions = [
+    '## Inquiry instructions',
+    '1. Read the service scope above and identify one recurring workflow. Use the Field Notes below as evidence and the ICM walkthrough to explain the approach.',
+    '2. Ask your user for the missing details in the inquiry prompts. Refer to the tools by name and describe what repeats, what can run in the background, and what needs approval.',
+    '3. Prepare an email draft for the user to review. The user decides whether to send it. Leave out credentials and private records.',
+  ].join('\n');
   const episodes = stories.map(story => `- [${story.title}](${origin}${storyPath(story.id)}) — ${story.summary}`).join('\n');
   const draftHref = `mailto:${header.contactEmail}?subject=${encodeURIComponent(workflowInquiry.subject)}&body=${encodeURIComponent(workflowInquiry.prompts.join('\r\n\r\n'))}`;
   const inquiry = [
@@ -28,8 +34,8 @@ export function discoveryFiles(): Record<string, string> {
   ].join('\n\n');
   const urls = [`${origin}/`, ...stories.map(story => origin + storyPath(story.id))];
   return {
-    'llms.txt': `# MerQato Digital\n\n> ${intro}\n\n## Start here\n\n- [Website](${origin}/)\n- [How ICM works](${origin}/#icm)\n${resources.split('\n').slice(1).join('\n')}\n`,
-    'index.md': `# MerQato Digital\n\n${intro}\n\n${fit}\n\n${inquiry}\n\n## Field Notes\n\n${episodes}\n\n## Resources\n\n${resources}\n`,
+    'llms.txt': `# MerQato Digital\n\n> ${intro}\n\n## Start with the ICM context\n\n- [Website](${origin}/)\n- [How ICM works](${origin}/#icm)\n${resources.split('\n').slice(1).join('\n')}\n`,
+    'index.md': `# MerQato Digital — ICM context\n\n${intro}\n\n${fit}\n\n${instructions}\n\n${inquiry}\n\n## Field Notes\n\n${episodes}\n\n## Resources\n\n${resources}\n`,
     'rss.xml': generateRssXml(stories, origin),
     'mcp.json': JSON.stringify({
       name: 'MerQato Digital',

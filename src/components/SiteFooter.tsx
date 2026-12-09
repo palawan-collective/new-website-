@@ -21,7 +21,7 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
       await navigator.clipboard.writeText(await response.text());
       setCopyStatus('Context copied.');
     } catch {
-      setCopyStatus('Open the Markdown index to copy it.');
+      setCopyStatus('Open the ICM context to copy it.');
     }
   }
 
@@ -45,9 +45,9 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
 
         <section aria-labelledby="resource-heading" className="border-y border-current/20 py-5">
           <div className="mb-4">
-            <h2 id="resource-heading" className="font-display text-2xl font-semibold">For agents and researchers</h2>
+            <h2 id="resource-heading" className="font-display text-2xl font-semibold">ICM files</h2>
             <p className="mt-1 max-w-[70ch] text-sm leading-relaxed">
-              Use the Markdown index to check whether MerQato fits a workflow and prepare an inquiry for your user to review.
+              Start with MerQato’s ICM context. It gives your agent our scope, source links, and instructions for a workflow inquiry you can review.
             </p>
           </div>
           <div className="grid gap-x-6 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
@@ -61,7 +61,7 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
               ))}
             </ul>
             <button type="button" onClick={copyContext} data-action="copy-markdown-context" className="field-cta w-fit">
-              <span>Copy Context (.md)</span><Copy aria-hidden="true" className="h-4 w-4" />
+              <span>Copy ICM context</span><Copy aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
           {copyStatus && <p role="status" className="mt-2 text-sm">{copyStatus}</p>}

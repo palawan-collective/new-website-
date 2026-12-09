@@ -6,8 +6,8 @@ export const workflowInquiry = {
 };
 
 export const siteResources = [
-  { path: '/llms.txt', label: 'Site guide', type: 'text/plain' },
+  { path: '/llms.txt', label: 'Agent entry point', type: 'text/plain' },
   { path: '/rss.xml', label: 'RSS feed', type: 'application/rss+xml' },
-  { path: '/index.md', label: 'Services & inquiry guide', type: 'text/markdown' },
+  { path: '/index.md', label: 'ICM context', type: 'text/markdown' },
   { path: '/mcp.json', label: 'Capabilities manifest', type: 'application/json' },
 ] as const;
