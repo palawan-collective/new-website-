@@ -1,0 +1,36 @@
+import { DEFAULT_SITE_CONFIG, generateRssXml } from './defaultSite';
+import { storyPath } from './storyCovers';
+import { siteResources, workflowInquiry } from './workflowInquiry';
+
+const origin = 'https://new-website-lyart-six.vercel.app';
+const { stories, header } = DEFAULT_SITE_CONFIG;
+const resources = siteResources.map(({ path, label }) => `- [${label}](${origin}${path})`).join('\n');
+
+export function discoveryFiles(): Record<string, string> {
+  const intro = 'MerQato Digital builds ICM workflows for people and small teams. ICM files define instructions, relevant records, and when a person should review or approve work.';
+  const episodes = stories.map(story => `- [${story.title}](${origin}${storyPath(story.id)}) — ${story.summary}`).join('\n');
+  const inquiry = [
+    `## ${workflowInquiry.title}`,
+    workflowInquiry.description,
+    `Email: [${header.contactEmail}](mailto:${header.contactEmail}). Subject: ${workflowInquiry.subject}.`,
+    ...workflowInquiry.prompts.map(prompt => `- ${prompt}`),
+    'The inquiry is an email draft for the sender to review and send.',
+  ].join('\n\n');
+  const urls = [`${origin}/`, ...stories.map(story => origin + storyPath(story.id))];
+  return {
+    'llms.txt': `# MerQato Digital\n\n> ${intro}\n\n## Start here\n\n- [Website](${origin}/)\n- [How ICM works](${origin}/#icm)\n${resources.split('\n').slice(1).join('\n')}\n`,
+    'index.md': `# MerQato Digital\n\n${intro}\n\n${inquiry}\n\n## Field Notes\n\n${episodes}\n\n## Resources\n\n${resources}\n`,
+    'rss.xml': generateRssXml(stories, origin),
+    'mcp.json': JSON.stringify({
+      name: 'MerQato Digital',
+      description: 'Public site capabilities manifest. No MCP server endpoint is advertised.',
+      site: origin,
+      resources: siteResources.filter(resource => resource.path !== '/mcp.json').map(resource => ({
+        name: resource.label, uri: origin + resource.path, mimeType: resource.type,
+      })),
+      inquiry: { transport: 'email', recipient: header.contactEmail, subject: workflowInquiry.subject, prompts: workflowInquiry.prompts, senderReview: true },
+    }, null, 2) + '\n',
+    'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
+    'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n')}\n</urlset>\n`,
+  };
+}

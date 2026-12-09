@@ -536,12 +536,12 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   stories: INITIAL_STORIES,
 };
 
-export function generateRssXml(stories: StoryEntry[]): string {
+export function generateRssXml(stories: StoryEntry[], origin = 'https://merqato.digital'): string {
   const items = stories
     .map(
       (story) => `    <item>
       <title><![CDATA[${story.issueNumber}: ${story.title}]]></title>
-      <link>https://merqato.digital/stories/${encodeURIComponent(story.id)}</link>
+      <link>${origin}/stories/${encodeURIComponent(story.id)}</link>
       <guid isPermaLink="false">${story.id}</guid>
       <pubDate>${new Date(story.isoDate).toUTCString()}</pubDate>
       <category>${story.category}</category>
@@ -554,7 +554,7 @@ export function generateRssXml(stories: StoryEntry[]): string {
 <rss version="2.0">
   <channel>
     <title>merQato.digital — Stories &amp; Field Notes</title>
-    <link>https://merqato.digital/</link>
+    <link>${origin}/</link>
     <description>Chronological stories from building off-grid solar resorts and navigating ECC, LGU, SEC, and BIR in Palawan to open-source data security and local models.</description>
     <language>en-us</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
