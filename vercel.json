@@ -5,7 +5,7 @@
   "installCommand": "npm install",
   "outputDirectory": "dist",
   "framework": null,
-  "routes": [
-    { "src": "/(.*)", "dest": "/index.html" }
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
