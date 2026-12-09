@@ -2,7 +2,7 @@ import { DEFAULT_SITE_CONFIG, generateRssXml } from './defaultSite';
 import { storyPath } from './storyCovers';
 import { siteResources, workflowInquiry } from './workflowInquiry';
 
-const origin = 'https://new-website-lyart-six.vercel.app';
+const origin = 'https://merqato.digital';
 const { header } = DEFAULT_SITE_CONFIG;
 const stories = DEFAULT_SITE_CONFIG.stories.filter(story => story.visible !== false);
 const resources = siteResources.map(({ path, label }) => `- [${label}](${origin}${path})`).join('\n');
