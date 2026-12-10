@@ -7,6 +7,10 @@
   "framework": null,
   "rewrites": [
     {
+      "source": "/gallery",
+      "destination": "/index.html"
+    },
+    {
       "source": "/stories/:id",
       "destination": "/index.html"
     },
