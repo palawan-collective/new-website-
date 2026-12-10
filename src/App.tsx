@@ -264,6 +264,8 @@ export default function App() {
   const isDark = theme === 'dark';
   const prefersReducedMotion = useReducedMotion();
 
+  if (window.location.pathname === '/gallery' || window.location.pathname === '/gallery/') return <main className="min-h-screen bg-[#F5F0E6] text-[#161513] dark:bg-[#080808] dark:text-[#E8DFC8]"><GallerySection config={siteConfig.gallery} archive /></main>;
+
   const storySegment = window.location.pathname.match(/^\/stories\/([^/]+)\/?$/)?.[1];
   if (storySegment) {
     const stories = publicStories.filter(story => story.visible !== false).sort((a, b) => b.isoDate.localeCompare(a.isoDate));
