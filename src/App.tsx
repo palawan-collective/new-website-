@@ -814,6 +814,18 @@ export default function App() {
 
         <GallerySection config={siteConfig.gallery} />
 
+        <section id="publications" aria-labelledby="publication-heading" className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 py-10 sm:py-14">
+          <h2 id="publication-heading" className="mb-4 font-display text-3xl font-semibold">Digital Publication</h2>
+          <iframe
+            title="MerQato digital publication"
+            allowFullScreen
+            allow="autoplay; fullscreen; clipboard-write"
+            scrolling="no"
+            style={{ width: '100%', height: '400px', border: 0 }}
+            src="https://heyzine.com/flip-book/ff6d06076a.html"
+          />
+        </section>
+
         <section aria-labelledby="palawan-weather-heading" className="px-4 py-10 sm:px-8 sm:py-14">
           <div className="mx-auto w-full max-w-[650px]">
             <h2 id="palawan-weather-heading" className="mb-4 font-display text-2xl font-semibold">
