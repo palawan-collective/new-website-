@@ -1384,6 +1384,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
           {/* TAB: GALLERY (kept mounted so unsaved draft edits survive tab switches) */}
           <div className={activeTab === 'gallery' ? undefined : 'hidden'}>
             <GalleryAdminTab
+              adminKey={publishingKey}
               gallery={config.gallery}
               onChange={(nextGallery) => onUpdateConfig({ ...config, gallery: nextGallery })}
               onNotify={notify}
