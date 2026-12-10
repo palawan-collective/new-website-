@@ -242,6 +242,7 @@ export const LOGO_PRESET_OPTIONS: { value: EcosystemLogoPreset; label: string }[
   { value: 'postgresql', label: 'PostgreSQL' },
   { value: 'redis', label: 'Redis' },
   { value: 'github', label: 'GitHub' },
+  { value: 'forgejo', label: 'Forgejo' },
   { value: 'vercel', label: 'Vercel' },
   { value: 'ollama', label: 'Ollama' },
   { value: 'generic', label: 'Generic Grid Icon' },
@@ -281,6 +282,8 @@ export function renderEcosystemLogo(
       return <PostgreSQLLogo className={className} />;
     case 'redis':
       return <RedisLogo className={className} />;
+    case 'forgejo':
+      return <svg viewBox="0 0 48 48" className={className} aria-hidden="true" fill="none" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 34V18C9 9 16 6 30 6" stroke="#FB6500"/><circle cx="35" cy="6" r="4.2" stroke="#FB6500"/><path d="M9 34V30C9 21 16 19 30 19" stroke="#D00000"/><circle cx="35" cy="19" r="4.2" stroke="#D00000"/><circle cx="9" cy="39" r="4.2" stroke="#D00000"/></svg>;
     case 'github':
       return <GitHubOctocatLogo className={className} />;
     case 'vercel':
