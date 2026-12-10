@@ -100,7 +100,15 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const [storyBusy, setStoryBusy] = useState(false);
   const [exportError, setExportError] = useState('');
   const [exporting, setExporting] = useState(false);
-  const [publishingKey, setPublishingKey] = useState('');
+  const [publishingKey, setPublishingKey] = useState(() => {
+    try { return sessionStorage.getItem('merqato-admin-session-key') ?? ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try {
+      if (publishingKey.trim()) sessionStorage.setItem('merqato-admin-session-key', publishingKey.trim());
+      else sessionStorage.removeItem('merqato-admin-session-key');
+    } catch { /* The current editor session still works. */ }
+  }, [publishingKey]);
   const [showPublishingKey, setShowPublishingKey] = useState(false);
   const [publishingSettingsOpen, setPublishingSettingsOpen] = useState(false);
   const [serverBusy, setServerBusy] = useState(false);
@@ -135,7 +143,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const stories = [...config.stories, ...liveStories.filter(story => !browserIds.has(story.id))];
   const publishingKeyField = (id: string) => (
     <label htmlFor={id} className="block max-w-md space-y-1 text-sm">
-      <span>Publishing key</span>
+      <span>Admin PIN</span>
       <input id={id} type="password" autoComplete="off"
         value={publishingKey} onChange={event => setPublishingKey(event.target.value)}
         className="block w-full rounded-md border border-[#2D3340] bg-[#080808] px-3 py-2" />
@@ -228,7 +236,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
     const key = publishingKey.trim();
     if (publish && !key) {
       setShowPublishingKey(true);
-      setStoryError('Enter your publishing key below, then click Publish.');
+      setStoryError('Enter your admin PIN below, then click Publish.');
       return;
     }
     setStoryError('');
@@ -551,7 +559,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                                   if (publishingKey.trim()) void persistStory(story, 'unpublish');
                                   else {
                                     setPublishingSettingsOpen(true);
-                                    setExportError('Enter your publishing key under Publishing settings, then choose Unpublish.');
+                                    setExportError('Enter your admin PIN under Publishing settings, then choose Unpublish.');
                                   }
                                 }}>
                                 Unpublish
