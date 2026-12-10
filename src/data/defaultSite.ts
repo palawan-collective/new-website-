@@ -156,10 +156,10 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       },
       {
         id: 'infra-github',
-        name: 'GitHub',
-        role: 'SOURCE CODE & VERSIONING',
-        logoPreset: 'github',
-        url: 'https://github.com',
+        name: 'Forgejo 17.0',
+        role: 'SELF-HOSTED, LIGHTWEIGHT, OPEN-SOURCE SOFTWARE FORGE',
+        logoPreset: 'forgejo',
+        url: 'https://forgejo.org/',
       },
       {
         id: 'infra-vercel',
