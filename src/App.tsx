@@ -224,7 +224,12 @@ export default function App() {
     return () => { ignore = true; };
   }, []);
 
-  const publicStories = storyPreview ? siteConfig.stories : liveStories ?? DEFAULT_SITE_CONFIG.stories;
+  const publicStories = useMemo(() => {
+    const published = liveStories ?? DEFAULT_SITE_CONFIG.stories;
+    if (!storyPreview) return published;
+    const localIds = new Set(siteConfig.stories.map(story => story.id));
+    return [...siteConfig.stories, ...published.filter(story => !localIds.has(story.id))];
+  }, [liveStories, siteConfig.stories, storyPreview]);
 
   const sortedStories = useMemo(() => {
     return publicStories.filter(story => story.visible !== false).sort((a, b) => {
@@ -827,6 +832,7 @@ export default function App() {
       <AdminBackoffice
         open={adminOpen}
         config={siteConfig}
+        liveStories={liveStories ?? DEFAULT_SITE_CONFIG.stories}
         onUpdateConfig={setSiteConfig}
         onServerStoriesChanged={refreshStories}
         onSaveStories={(stories) => {

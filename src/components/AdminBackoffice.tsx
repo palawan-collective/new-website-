@@ -29,6 +29,7 @@ import { GalleryAdminTab } from './GalleryAdminTab';
 interface AdminBackofficeProps {
   open: boolean;
   config: SiteConfig;
+  liveStories: StoryEntry[];
   onUpdateConfig: (next: SiteConfig) => void;
   onClose: () => void;
   onPreviewStories: () => void;
@@ -49,18 +50,23 @@ const ILLUSTRATION_OPTIONS: { value: IllustrationKey; label: string }[] = [
   { value: 'solar-microgrid', label: 'Solar PV & Battery Microgrid' },
 ];
 
+function formatStoryDate(date: string) {
+  return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(date + 'T00:00:00Z'));
+}
+
 function createBlankStory(nextNum: number): StoryEntry {
-  const isoDate = new Date().toISOString().slice(0, 10);
+  const isoDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Manila' }).format(new Date());
   return {
     id: `story-${Date.now()}`,
     issueNumber: `N° ${String(nextNum).padStart(2, '0')}`,
-    dateLabel: new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date()),
+    dateLabel: formatStoryDate(isoDate),
     visible: false,
     isoDate,
     location: 'Palawan Island',
     era: 'Now',
     category: 'now-data-models',
-    tags: ['open-source', 'field-note'],
+    tags: ['field-note'],
     title: '',
     highlightWord: '',
     summary: '',
@@ -75,6 +81,7 @@ function createBlankStory(nextNum: number): StoryEntry {
 export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   open,
   config,
+  liveStories,
   onUpdateConfig,
   onClose,
   onPreviewStories,
@@ -94,6 +101,8 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const [exportError, setExportError] = useState('');
   const [exporting, setExporting] = useState(false);
   const [publishingKey, setPublishingKey] = useState('');
+  const [showPublishingKey, setShowPublishingKey] = useState(false);
+  const [publishingSettingsOpen, setPublishingSettingsOpen] = useState(false);
   const [serverBusy, setServerBusy] = useState(false);
 
   // Local editable form state for a story's paragraphs & tags
@@ -120,6 +129,18 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   }, [open, editingStory, onClose]);
 
   if (!open) return null;
+
+  const browserIds = new Set(config.stories.map(story => story.id));
+  const publishedIds = new Set(liveStories.map(story => story.id));
+  const stories = [...config.stories, ...liveStories.filter(story => !browserIds.has(story.id))];
+  const publishingKeyField = (id: string) => (
+    <label htmlFor={id} className="block max-w-md space-y-1 text-sm">
+      <span>Publishing key</span>
+      <input id={id} type="password" autoComplete="off"
+        value={publishingKey} onChange={event => setPublishingKey(event.target.value)}
+        className="block w-full rounded-md border border-[#2D3340] bg-[#080808] px-3 py-2" />
+    </label>
+  );
 
   const notify = (msg: string) => {
     setStatusMessage(msg);
@@ -166,7 +187,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
   const persistStory = (story: StoryEntry, action: StoryAction) => runServerAction(async () => {
     const updated = await writeServerStory(story, action, publishingKey.trim());
-    onSaveStories(config.stories.map(item => item.id === updated.id ? updated : item));
+    onSaveStories([updated, ...config.stories.filter(item => item.id !== updated.id)]);
     if (action !== 'draft') {
       try {
         await onServerStoriesChanged();
@@ -185,7 +206,8 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       setParagraphsDraft(story.paragraphs.join('\n\n'));
       setIsNewStory(false);
     } else {
-      const blank = createBlankStory(config.stories.length + 1);
+      const lastIssue = Math.max(0, ...stories.map(item => Number(item.issueNumber.match(/\d+/)?.[0] ?? 0)));
+      const blank = createBlankStory(lastIssue + 1);
       setEditingStory(blank);
       setTagsDraft(blank.tags.join(', '));
       setParagraphsDraft('');
@@ -194,13 +216,22 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
     setStoryError('');
   };
 
-  const handleSaveStory = async (e: React.FormEvent) => {
+  const handleSaveStory = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!editingStory || storyBusy) return;
-    if (editingStory.visible !== false && (!editingStory.title.trim() || !editingStory.summary.trim() || !paragraphsDraft.trim())) {
-      setStoryError('Add a title, summary, and body before marking this story visible.');
+    const action = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value;
+    const publish = action === 'publish';
+    if (publish && (!editingStory.title.trim() || !paragraphsDraft.trim())) {
+      setStoryError('Add a title and story before publishing.');
       return;
     }
+    const key = publishingKey.trim();
+    if (publish && !key) {
+      setShowPublishingKey(true);
+      setStoryError('Enter your publishing key below, then click Publish.');
+      return;
+    }
+    setStoryError('');
 
     const paragraphs = paragraphsDraft
       .split(/\n\s*\n/)
@@ -218,11 +249,15 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
     const wordCount = paragraphs.join(' ').split(/\s+/).filter(Boolean).length;
 
+    const firstParagraph = paragraphs[0] ?? '';
+    const autoSummary = firstParagraph.length <= 180
+      ? firstParagraph
+      : firstParagraph.slice(0, 177).replace(/\s+\S*$/, '') + '…';
     const finalized: StoryEntry = {
       ...editingStory,
       title: editingStory.title.trim(),
       highlightWord: editingStory.highlightWord?.trim() || undefined,
-      summary: editingStory.summary.trim(),
+      summary: editingStory.summary.trim() || autoSummary,
       pullQuote: editingStory.pullQuote.trim(),
       tags: tags.length ? tags : ['field-note'],
       paragraphs,
@@ -231,21 +266,32 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
         editingStory.readTime.trim() || `${Math.max(2, Math.ceil(wordCount / 160))} min read`,
     };
 
-    const nextStories = isNewStory
-      ? [finalized, ...config.stories]
-      : config.stories.map((s) => (s.id === finalized.id ? finalized : s));
+    const storeStory = (story: StoryEntry) => onSaveStories(browserIds.has(story.id)
+      ? config.stories.map(item => item.id === story.id ? story : item)
+      : [story, ...config.stories]);
 
     setStoryBusy(true);
     try {
       if (mediaFile && finalized.media?.source.kind === 'file') {
         await saveStoryMedia(finalized.media.source.key, mediaFile);
       }
-      onSaveStories(nextStories);
+      storeStory(finalized);
+      if (key) {
+        const saved = await writeServerStory(finalized, publish ? 'publish' : 'draft', key);
+        storeStory(saved);
+        if (publish) {
+          try {
+            await onServerStoriesChanged();
+          } catch {
+            setExportError('Story published. Refresh the page to reload the public timeline.');
+          }
+        }
+      }
       setEditingStory(null);
       setMediaFile(undefined);
-      notify('Saved in this browser.');
-    } catch {
-      setStoryError('Could not save this story. Check available browser storage and try again.');
+      notify(publish ? 'Story published.' : key ? 'Draft saved to Neon.' : 'Draft saved on this device.');
+    } catch (error) {
+      setStoryError(error instanceof Error ? error.message : 'Could not save this story. Please try again.');
     } finally {
       setStoryBusy(false);
     }
@@ -257,7 +303,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       stories: config.stories.filter((s) => s.id !== id),
     });
     setConfirmDeleteId(null);
-    notify('Story removed from timeline.');
+    notify('Browser draft removed.');
   };
 
   // Header nav link handlers
@@ -411,7 +457,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
         <div className="px-6 pt-3 border-b border-[#222732] bg-[#0A0D12] flex flex-wrap items-center gap-2">
           {(
             [
-              { id: 'stories', label: `Stories & Timeline (${config.stories.length})` },
+              { id: 'stories', label: `Stories (${stories.length})` },
               { id: 'stack', label: 'Tech Stack & Logos' },
               { id: 'gallery', label: `Gallery (${config.gallery.images.length})` },
               { id: 'header', label: 'Header & Clocks' },
@@ -442,57 +488,9 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
           {/* TAB 1: STORIES & TIMELINE */}
           {activeTab === 'stories' && !editingStory && (
             <div className="space-y-6">
-              <div className="space-y-3 rounded-md border border-[#2D3340] p-4">
-                <p className="text-sm">Save your edits in this browser first. Enter the publishing key, then choose Publish on the story you want live. Save to Neon keeps a private draft; Preview uses the local visibility checkboxes.</p>
-                <label className="block text-sm" htmlFor="story-publishing-key">Publishing key</label>
-                <input id="story-publishing-key" type="password" autoComplete="off"
-                  value={publishingKey} onChange={event => setPublishingKey(event.target.value)}
-                  className="w-full max-w-md rounded-md border border-[#2D3340] bg-[#080808] px-3 py-2 text-sm" />
-                <div className="flex flex-wrap gap-3">
-                  <button type="button" disabled={!publishingKey.trim() || serverBusy} onClick={loadServerDrafts} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm disabled:opacity-50">Load Neon drafts</button>
-                  <button type="button" onClick={onPreviewStories} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm">Preview checked stories</button>
-                  <button type="button" disabled={exporting} onClick={exportRelease} className="rounded-md bg-[#C4A35A] px-3 py-2 text-sm font-medium text-[#080808] disabled:opacity-50">
-                    {exporting ? 'Preparing release…' : 'Export publish package'}
-                  </button>
-                </div>
-                {exportError && <p role="alert" className="text-sm text-[#FF6678]">{exportError}</p>}
-              </div>
-
-              {/* Timeline Heading Settings */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-lg border border-[#222732] bg-[#080808]">
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Timeline Kicker</label>
-                  <input
-                    type="text"
-                    value={config.timeline.kicker}
-                    onChange={(e) =>
-                      onUpdateConfig({
-                        ...config,
-                        timeline: { ...config.timeline, kicker: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-md border border-[#262B36] bg-[#0D1117] px-3 py-2 text-sm text-[#E8DFC8] focus:outline-none focus:border-[#C4A35A]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Timeline Heading</label>
-                  <input
-                    type="text"
-                    value={config.timeline.heading}
-                    onChange={(e) =>
-                      onUpdateConfig({
-                        ...config,
-                        timeline: { ...config.timeline, heading: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-md border border-[#262B36] bg-[#0D1117] px-3 py-2 text-sm text-[#E8DFC8] focus:outline-none focus:border-[#C4A35A]"
-                  />
-                </div>
-              </div>
-
               <div className="flex items-center justify-between gap-4">
                 <h3 className="font-display text-xl font-semibold text-[#E8DFC8]">
-                  Story drafts and published entries
+                  Stories
                 </h3>
                 <button
                   type="button"
@@ -500,51 +498,31 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-md bg-[#C4A35A] text-[#080808] hover:bg-[#D2B36D] cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add New Story</span>
+                  <span>New story</span>
                 </button>
               </div>
 
               <div className="divide-y divide-[#1E232E] border border-[#222732] rounded-lg overflow-hidden bg-[#080808]">
-                {config.stories.length === 0 ? (
+                {stories.length === 0 ? (
                   <div className="p-8 text-center text-sm text-[#9E9482]">
-                    No stories yet. Choose “Add New Story” to start a draft.
+                    No stories yet. Choose “New story” to start a draft.
                   </div>
                 ) : (
-                  config.stories.map((story) => (
+                  stories.map((story) => (
                     <div
                       key={story.id}
                       className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-mono text-[#9E9482] tabular-nums">
-                          {story.issueNumber} · {story.dateLabel} ({story.isoDate}) · {story.location}
-                        </div>
-                        <p className="mt-1 font-display text-lg font-semibold text-[#E8DFC8] truncate">
-                          {story.title || "Untitled draft"}
+                        <p className="font-display text-lg font-semibold text-[#E8DFC8] truncate">
+                          {story.title || 'Untitled draft'}
                         </p>
-                        <p className="text-xs text-[#9E9482] truncate mt-0.5">
-                          {CATEGORY_LABELS[story.category]} · {story.tags.join(', ')}
+                        <p className="mt-1 text-xs text-[#9E9482]">
+                          {publishedIds.has(story.id) ? 'Published' : 'Draft'} · {story.dateLabel}
                         </p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3">
-                        <label className="inline-flex min-h-10 items-center gap-2 text-sm">
-                          <input type="checkbox" checked={story.visible !== false}
-                            onChange={event => {
-                              const visible = event.target.checked;
-                              if (visible && (!story.title.trim() || !story.summary.trim() || !story.paragraphs.some(p => p.trim()))) {
-                                setExportError('Complete the title, summary, and body before showing this story.');
-                                return;
-                              }
-                              setExportError('');
-                              try {
-                                onSaveStories(config.stories.map(item => item.id === story.id ? { ...item, visible } : item));
-                              } catch {
-                                setExportError('Could not save visibility. Check available browser storage.');
-                              }
-                            }} />
-                          Visible in preview
-                        </label>
                         <button
                           type="button"
                           onClick={() => openStoryEditor(story)}
@@ -554,19 +532,34 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                           <span>Edit</span>
                         </button>
 
-                        <div className="flex flex-wrap gap-2">
-                          {([
-                            ['draft', 'Save to Neon'], ['publish', 'Publish'], ['unpublish', 'Unpublish'],
-                          ] as const).map(([action, label]) => (
-                            <button key={action} type="button"
-                              disabled={!publishingKey.trim() || serverBusy}
-                              onClick={() => persistStory(story, action)}
-                              className="rounded-md border border-[#2D3340] px-3 py-1.5 text-xs disabled:opacity-50">
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                        {confirmDeleteId === story.id ? (
+                        <details className="text-xs">
+                          <summary className="cursor-pointer px-2 py-2">More</summary>
+                          <div className="space-y-2 p-2">
+                            <label className="flex items-center gap-2">
+                              <input type="checkbox" checked={story.visible !== false}
+                                onChange={event => {
+                                  const updated = { ...story, visible: event.target.checked };
+                                  onSaveStories(browserIds.has(story.id)
+                                    ? config.stories.map(item => item.id === story.id ? updated : item)
+                                    : [...config.stories, updated]);
+                                }} />
+                              Show in preview
+                            </label>
+                            {publishedIds.has(story.id) && (
+                              <button type="button" disabled={serverBusy} className="underline disabled:opacity-50"
+                                onClick={() => {
+                                  if (publishingKey.trim()) void persistStory(story, 'unpublish');
+                                  else {
+                                    setPublishingSettingsOpen(true);
+                                    setExportError('Enter your publishing key under Publishing settings, then choose Unpublish.');
+                                  }
+                                }}>
+                                Unpublish
+                              </button>
+                            )}
+                          </div>
+                        </details>
+                        {browserIds.has(story.id) && !publishedIds.has(story.id) && (confirmDeleteId === story.id ? (
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
@@ -590,14 +583,57 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#2D3340] hover:border-[#D6001C] text-[#B8AE99] hover:text-[#D6001C] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                            <span>Delete</span>
+                            <span>Delete draft</span>
                           </button>
-                        )}
+                        ))}
                       </div>
                     </div>
                   ))
                 )}
               </div>
+              {exportError && <p role="alert" className="text-sm text-[#FF6678]">{exportError}</p>}
+              <details open={publishingSettingsOpen} onToggle={event => setPublishingSettingsOpen(event.currentTarget.open)} className="space-y-3 rounded-md border border-[#2D3340] p-4">
+                <summary className="cursor-pointer text-sm">Publishing settings</summary>
+                {publishingKeyField('story-list-key')}
+                <div className="flex flex-wrap gap-3">
+                  <button type="button" disabled={!publishingKey.trim() || serverBusy} onClick={loadServerDrafts} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm disabled:opacity-50">Load saved drafts</button>
+                  <button type="button" onClick={onPreviewStories} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm">Preview selected stories</button>
+                  <button type="button" disabled={exporting} onClick={exportRelease} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm disabled:opacity-50">
+                    {exporting ? 'Preparing export…' : 'Export stories'}
+                  </button>
+                </div>
+                {/* Timeline Heading Settings */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-lg border border-[#222732] bg-[#080808]">
+                  <div>
+                    <label className="block text-xs text-[#9E9482] mb-1">Timeline Kicker</label>
+                    <input
+                      type="text"
+                      value={config.timeline.kicker}
+                      onChange={(e) =>
+                        onUpdateConfig({
+                          ...config,
+                          timeline: { ...config.timeline, kicker: e.target.value },
+                        })
+                      }
+                      className="w-full rounded-md border border-[#262B36] bg-[#0D1117] px-3 py-2 text-sm text-[#E8DFC8] focus:outline-none focus:border-[#C4A35A]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#9E9482] mb-1">Timeline Heading</label>
+                    <input
+                      type="text"
+                      value={config.timeline.heading}
+                      onChange={(e) =>
+                        onUpdateConfig({
+                          ...config,
+                          timeline: { ...config.timeline, heading: e.target.value },
+                        })
+                      }
+                      className="w-full rounded-md border border-[#262B36] bg-[#0D1117] px-3 py-2 text-sm text-[#E8DFC8] focus:outline-none focus:border-[#C4A35A]"
+                    />
+                  </div>
+                </div>
+              </details>
             </div>
           )}
 
@@ -606,36 +642,46 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
             <form onSubmit={handleSaveStory} className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-[#222732]">
                 <h3 className="font-display text-2xl font-semibold text-[#C4A35A]">
-                  {isNewStory ? 'Add New Story' : `Editing ${editingStory.issueNumber}`}
+                  {isNewStory ? 'New story' : `Editing ${editingStory.issueNumber}`}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setEditingStory(null)}
                   className="text-xs text-[#9E9482] hover:text-[#E8DFC8] cursor-pointer"
                 >
-                  ← Back to Story List
+                  ← Stories
                 </button>
               </div>
 
-              {storyError && (
-                <div className="rounded-md border border-[#D6001C]/60 bg-[#D6001C]/15 px-3 py-2 text-xs text-[#F5EFE2]">
-                  {storyError}
-                </div>
-              )}
-
-
-              <div className="flex flex-wrap gap-4 text-sm">
-                <label className="inline-flex min-h-10 items-center gap-2">
-                  <input type="checkbox" checked={editingStory.visible !== false} onChange={e => setEditingStory({ ...editingStory, visible: e.target.checked })} />
-                  Visible
-                </label>
-                <label className="inline-flex min-h-10 items-center gap-2">
-                  <input type="checkbox" checked={editingStory.featured ?? false} onChange={e => setEditingStory({ ...editingStory, featured: e.target.checked })} />
-                  Featured
-                </label>
+              <div>
+                <label htmlFor="story-title" className="block text-xs text-[#9E9482] mb-1">Title</label>
+                <input
+                  id="story-title"
+                  type="text"
+                  value={editingStory.title}
+                  onChange={(e) =>
+                    setEditingStory({ ...editingStory, title: e.target.value })
+                  }
+                  placeholder="Give your story a title"
+                  className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
+                />
               </div>
+              <div>
+                <label htmlFor="story-body" className="block text-xs text-[#9E9482] mb-1">
+                  Story · {paragraphsDraft.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} words
+                </label>
+                <textarea
+                  id="story-body"
+                  placeholder="Paste or write your story here"
+                  rows={14}
+                  value={paragraphsDraft}
+                  onChange={(e) => setParagraphsDraft(e.target.value)}
+                  className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
+                />
+              </div>
+
               <div className="space-y-3">
-                <label className="block text-sm">Story image or video
+                <label className="block text-sm">Cover image or video (optional)
                   <input type="file" accept={Object.keys(STORY_MEDIA_TYPES).join(',')} className="mt-2 block max-w-full text-sm"
                     onChange={event => {
                       const file = event.currentTarget.files?.[0];
@@ -667,270 +713,240 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <details className="space-y-4 rounded-md border border-[#2D3340] p-4">
+                <summary className="cursor-pointer text-sm">More story options</summary>
                 <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Issue N°</label>
-                  <input
-                    type="text"
-                    value={editingStory.issueNumber}
+                  <label className="block text-xs text-[#9E9482] mb-1">Summary (optional)</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Leave blank to use the opening of your story"
+                    value={editingStory.summary}
                     onChange={(e) =>
-                      setEditingStory({ ...editingStory, issueNumber: e.target.value })
+                      setEditingStory({ ...editingStory, summary: e.target.value })
                     }
                     className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Display Date</label>
-                  <input
-                    type="text"
-                    value={editingStory.dateLabel}
-                    onChange={(e) =>
-                      setEditingStory({ ...editingStory, dateLabel: e.target.value })
-                    }
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Sort Date (YYYY-MM-DD)</label>
-                  <input
-                    type="date"
-                    value={editingStory.isoDate}
-                    onChange={(e) =>
-                      setEditingStory({ ...editingStory, isoDate: e.target.value })
-                    }
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  />
-                </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Headline</label>
-                  <input
-                    type="text"
-                    value={editingStory.title}
-                    onChange={(e) =>
-                      setEditingStory({ ...editingStory, title: e.target.value })
-                    }
-                    placeholder="Story headline..."
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">
-                    Crimson Highlight Phrase (optional)
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <label className="block text-xs text-[#9E9482]">Issue number
+                    <input type="text" value={editingStory.issueNumber}
+                      onChange={event => setEditingStory({ ...editingStory, issueNumber: event.target.value })}
+                      className="mt-1 block w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]" />
                   </label>
-                  <input
-                    type="text"
-                    value={editingStory.highlightWord || ''}
-                    onChange={(e) =>
-                      setEditingStory({ ...editingStory, highlightWord: e.target.value })
-                    }
-                    placeholder="Exact phrase inside headline to highlight red"
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  />
+                  <label className="block text-xs text-[#9E9482]">Story date
+                    <input type="date" value={editingStory.isoDate}
+                      onChange={event => {
+                        const isoDate = event.target.value;
+                        if (isoDate) setEditingStory({ ...editingStory, isoDate, dateLabel: formatStoryDate(isoDate) });
+                      }}
+                      className="mt-1 block w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]" />
+                  </label>
                 </div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs text-[#9E9482] mb-1">Category</label>
+                    <select
+                      value={editingStory.category}
+                      onChange={(e) =>
+                        setEditingStory({
+                          ...editingStory,
+                          category: e.target.value as StoryCategory,
+                        })
+                      }
+                      className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
+                    >
+                      <option value="now-data-models">{CATEGORY_LABELS['now-data-models']}</option>
+                      <option value="merqato-platform">{CATEGORY_LABELS['merqato-platform']}</option>
+                      <option value="solar-offgrid">{CATEGORY_LABELS['solar-offgrid']}</option>
+                      <option value="permitting-lgu">{CATEGORY_LABELS['permitting-lgu']}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#9E9482] mb-1">Era</label>
+                    <select
+                      value={editingStory.era}
+                      onChange={(e) =>
+                        setEditingStory({
+                          ...editingStory,
+                          era: e.target.value as StoryEntry['era'],
+                        })
+                      }
+                      className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
+                    >
+                      <option value="Now">Now</option>
+                      <option value="Platform">Platform</option>
+                      <option value="Field Build">Field Build</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#9E9482] mb-1">Default illustration</label>
+                    <select
+                      value={editingStory.illustration}
+                      onChange={(e) =>
+                        setEditingStory({
+                          ...editingStory,
+                          illustration: e.target.value as IllustrationKey,
+                        })
+                      }
+                      className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
+                    >
+                      {ILLUSTRATION_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Category Track</label>
-                  <select
-                    value={editingStory.category}
-                    onChange={(e) =>
-                      setEditingStory({
-                        ...editingStory,
-                        category: e.target.value as StoryCategory,
-                      })
-                    }
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  >
-                    <option value="now-data-models">{CATEGORY_LABELS['now-data-models']}</option>
-                    <option value="merqato-platform">{CATEGORY_LABELS['merqato-platform']}</option>
-                    <option value="solar-offgrid">{CATEGORY_LABELS['solar-offgrid']}</option>
-                    <option value="permitting-lgu">{CATEGORY_LABELS['permitting-lgu']}</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Era</label>
-                  <select
-                    value={editingStory.era}
-                    onChange={(e) =>
-                      setEditingStory({
-                        ...editingStory,
-                        era: e.target.value as StoryEntry['era'],
-                      })
-                    }
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  >
-                    <option value="Now">Now</option>
-                    <option value="Platform">Platform</option>
-                    <option value="Field Build">Field Build</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Editorial Diagram</label>
-                  <select
-                    value={editingStory.illustration}
-                    onChange={(e) =>
-                      setEditingStory({
-                        ...editingStory,
-                        illustration: e.target.value as IllustrationKey,
-                      })
-                    }
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  >
-                    {ILLUSTRATION_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Location</label>
-                  <input
-                    type="text"
-                    value={editingStory.location}
-                    onChange={(e) =>
-                      setEditingStory({ ...editingStory, location: e.target.value })
-                    }
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Read Time</label>
-                  <input
-                    type="text"
-                    value={editingStory.readTime}
-                    onChange={(e) =>
-                      setEditingStory({ ...editingStory, readTime: e.target.value })
-                    }
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-[#9E9482] mb-1">Tags (comma separated)</label>
-                  <input
-                    type="text"
-                    value={tagsDraft}
-                    onChange={(e) => setTagsDraft(e.target.value)}
-                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs text-[#9E9482] mb-1">Timeline Summary</label>
-                <textarea
-                  rows={2}
-                  value={editingStory.summary}
-                  onChange={(e) =>
-                    setEditingStory({ ...editingStory, summary: e.target.value })
-                  }
-                  className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="story-body" className="block text-xs text-[#9E9482] mb-1">
-                  Story body · {paragraphsDraft.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} words
-                </label>
-                <textarea
-                  id="story-body"
-                  rows={16}
-                  value={paragraphsDraft}
-                  onChange={(e) => setParagraphsDraft(e.target.value)}
-                  className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-[#9E9482] mb-1">Pull Quote</label>
-                <input
-                  type="text"
-                  value={editingStory.pullQuote}
-                  onChange={(e) =>
-                    setEditingStory({ ...editingStory, pullQuote: e.target.value })
-                  }
-                  className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                />
-              </div>
-
-              {/* Field Notes Takeaways */}
-              <div className="space-y-2 pt-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs text-[#9E9482]">Operational Takeaways</label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setEditingStory({
-                        ...editingStory,
-                        fieldNotes: [...editingStory.fieldNotes, { label: '', detail: '' }],
-                      })
-                    }
-                    className="text-xs text-[#C4A35A] hover:underline cursor-pointer"
-                  >
-                    + Add Row
-                  </button>
-                </div>
-                {editingStory.fieldNotes.map((note, idx) => (
-                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs text-[#9E9482] mb-1">Location</label>
                     <input
                       type="text"
-                      placeholder="Label"
-                      value={note.label}
-                      onChange={(e) => {
-                        const next = [...editingStory.fieldNotes];
-                        next[idx] = { ...next[idx], label: e.target.value };
-                        setEditingStory({ ...editingStory, fieldNotes: next });
-                      }}
-                      className="sm:col-span-4 rounded-md border border-[#262B36] bg-[#080808] px-3 py-1.5 text-xs text-[#E8DFC8]"
+                      value={editingStory.location}
+                      onChange={(e) =>
+                        setEditingStory({ ...editingStory, location: e.target.value })
+                      }
+                      className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#9E9482] mb-1">Read Time</label>
                     <input
                       type="text"
-                      placeholder="Detail"
-                      value={note.detail}
-                      onChange={(e) => {
-                        const next = [...editingStory.fieldNotes];
-                        next[idx] = { ...next[idx], detail: e.target.value };
-                        setEditingStory({ ...editingStory, fieldNotes: next });
-                      }}
-                      className="sm:col-span-7 rounded-md border border-[#262B36] bg-[#080808] px-3 py-1.5 text-xs text-[#E8DFC8]"
+                      value={editingStory.readTime}
+                      onChange={(e) =>
+                        setEditingStory({ ...editingStory, readTime: e.target.value })
+                      }
+                      className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#9E9482] mb-1">Tags (comma separated)</label>
+                    <input
+                      type="text"
+                      value={tagsDraft}
+                      onChange={(e) => setTagsDraft(e.target.value)}
+                      className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
+                    />
+                  </div>
+                </div>
+
+                  <div>
+                    <label className="block text-xs text-[#9E9482] mb-1">
+                      Title accent phrase
+                    </label>
+                    <input
+                      type="text"
+                      value={editingStory.highlightWord || ''}
+                      onChange={(e) =>
+                        setEditingStory({ ...editingStory, highlightWord: e.target.value })
+                      }
+                      placeholder="Optional phrase to highlight in red"
+                      className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
+                    />
+                  </div>
+                <div className="flex flex-wrap gap-4 text-sm">
+                  <label className="inline-flex min-h-10 items-center gap-2">
+                    <input type="checkbox" checked={editingStory.visible !== false} onChange={e => setEditingStory({ ...editingStory, visible: e.target.checked })} />
+                    Show in preview
+                  </label>
+                  <label className="inline-flex min-h-10 items-center gap-2">
+                    <input type="checkbox" checked={editingStory.featured ?? false} onChange={e => setEditingStory({ ...editingStory, featured: e.target.checked })} />
+                    Featured
+                  </label>
+                </div>
+                <div>
+                  <label className="block text-xs text-[#9E9482] mb-1">Pull Quote</label>
+                  <input
+                    type="text"
+                    value={editingStory.pullQuote}
+                    onChange={(e) =>
+                      setEditingStory({ ...editingStory, pullQuote: e.target.value })
+                    }
+                    className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
+                  />
+                </div>
+
+                {/* Field Notes Takeaways */}
+                <div className="space-y-2 pt-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs text-[#9E9482]">Operational Takeaways</label>
                     <button
                       type="button"
-                      onClick={() => {
-                        const next = editingStory.fieldNotes.filter((_, i) => i !== idx);
-                        setEditingStory({ ...editingStory, fieldNotes: next });
-                      }}
-                      className="sm:col-span-1 text-xs text-[#9E9482] hover:text-[#D6001C] cursor-pointer"
-                      aria-label="Remove row"
+                      onClick={() =>
+                        setEditingStory({
+                          ...editingStory,
+                          fieldNotes: [...editingStory.fieldNotes, { label: '', detail: '' }],
+                        })
+                      }
+                      className="text-xs text-[#C4A35A] hover:underline cursor-pointer"
                     >
-                      ✕
+                      + Add Row
                     </button>
                   </div>
-                ))}
-              </div>
+                  {editingStory.fieldNotes.map((note, idx) => (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <input
+                        type="text"
+                        placeholder="Label"
+                        value={note.label}
+                        onChange={(e) => {
+                          const next = [...editingStory.fieldNotes];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          setEditingStory({ ...editingStory, fieldNotes: next });
+                        }}
+                        className="sm:col-span-4 rounded-md border border-[#262B36] bg-[#080808] px-3 py-1.5 text-xs text-[#E8DFC8]"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Detail"
+                        value={note.detail}
+                        onChange={(e) => {
+                          const next = [...editingStory.fieldNotes];
+                          next[idx] = { ...next[idx], detail: e.target.value };
+                          setEditingStory({ ...editingStory, fieldNotes: next });
+                        }}
+                        className="sm:col-span-7 rounded-md border border-[#262B36] bg-[#080808] px-3 py-1.5 text-xs text-[#E8DFC8]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = editingStory.fieldNotes.filter((_, i) => i !== idx);
+                          setEditingStory({ ...editingStory, fieldNotes: next });
+                        }}
+                        className="sm:col-span-1 text-xs text-[#9E9482] hover:text-[#D6001C] cursor-pointer"
+                        aria-label="Remove row"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
 
-              <div className="pt-3 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setEditingStory(null)}
-                  className="px-4 py-2 text-xs font-medium rounded-md border border-[#2D3340] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={storyBusy}
-                  className="px-5 py-2 text-xs font-medium rounded-md bg-[#C4A35A] text-[#080808] hover:bg-[#D2B36D] cursor-pointer"
-                >
-                  {storyBusy ? "Saving…" : "Save Story"}
-                </button>
+              </details>
+              {storyError && (
+                <div role="alert" className="rounded-md border border-[#D6001C]/60 bg-[#D6001C]/15 px-3 py-2 text-xs text-[#F5EFE2]">
+                  {storyError}
+                </div>
+              )}
+              {showPublishingKey && publishingKeyField('story-form-key')}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#222732] pt-4">
+                <p className="text-xs text-[#9E9482]">
+                  {publishingKey.trim() ? 'Drafts are saved privately in Neon.' : 'Save draft keeps a copy on this device.'}
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button type="submit" value="draft" disabled={storyBusy}
+                    className="rounded-md border border-[#2D3340] px-4 py-2 text-sm disabled:opacity-50">
+                    Save draft
+                  </button>
+                  <button type="submit" value="publish" disabled={storyBusy}
+                    className="rounded-md bg-[#C4A35A] px-5 py-2 text-sm font-semibold text-[#080808] disabled:opacity-50">
+                    {storyBusy ? 'Saving…' : 'Publish'}
+                  </button>
+                </div>
               </div>
             </form>
           )}
