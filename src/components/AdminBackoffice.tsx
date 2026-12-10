@@ -100,16 +100,32 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const [storyBusy, setStoryBusy] = useState(false);
   const [exportError, setExportError] = useState('');
   const [exporting, setExporting] = useState(false);
-  const [publishingKey, setPublishingKey] = useState(() => {
-    try { return sessionStorage.getItem('merqato-admin-session-key') ?? ''; } catch { return ''; }
-  });
-  useEffect(() => {
+  const [publishingKey, setPublishingKey] = useState('');
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [pinBusy, setPinBusy] = useState(false);
+  const unlockAdmin = async (pin: string) => {
+    if (!pin.trim()) return;
+    setPinBusy(true);
+    setPinError('');
     try {
-      if (publishingKey.trim()) sessionStorage.setItem('merqato-admin-session-key', publishingKey.trim());
-      else sessionStorage.removeItem('merqato-admin-session-key');
-    } catch { /* The current editor session still works. */ }
-  }, [publishingKey]);
-  const [showPublishingKey, setShowPublishingKey] = useState(false);
+      await readServerStories(pin.trim());
+      setPublishingKey(pin.trim());
+      try { sessionStorage.setItem('merqato-admin-session-key', pin.trim()); } catch { /* session remains in memory */ }
+      setPinInput('');
+    } catch {
+      setPinError('Invalid admin PIN or server unavailable.');
+      try { sessionStorage.removeItem('merqato-admin-session-key'); } catch { /* no storage */ }
+    } finally {
+      setPinBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (!open || publishingKey) return;
+    let saved = '';
+    try { saved = sessionStorage.getItem('merqato-admin-session-key') ?? ''; } catch { /* no storage */ }
+    if (saved) void unlockAdmin(saved);
+  }, [open]);
   const [publishingSettingsOpen, setPublishingSettingsOpen] = useState(false);
   const [serverBusy, setServerBusy] = useState(false);
 
@@ -138,18 +154,27 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
   if (!open) return null;
 
+  if (!publishingKey) return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="admin-pin-title" onClick={onClose}>
+      <form className="w-full max-w-sm rounded-xl border border-[#262B36] bg-[#0D1117] text-[#E8DFC8] p-6 space-y-4" onClick={event => event.stopPropagation()} onSubmit={event => { event.preventDefault(); if (!pinBusy) void unlockAdmin(pinInput); }}>
+        <h2 id="admin-pin-title" className="font-display text-2xl font-semibold">Site Admin</h2>
+        <label className="block text-sm space-y-2">
+          <span>Admin PIN</span>
+          <input autoFocus type="password" inputMode="numeric" autoComplete="current-password" value={pinInput} onChange={event => setPinInput(event.target.value)} required className="w-full rounded-md border border-[#2D3340] bg-[#080808] px-3 py-3" />
+        </label>
+        {pinError && <p role="alert" className="text-sm text-[#FF6678]">{pinError}</p>}
+        <div className="flex justify-end gap-3">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm">Cancel</button>
+          <button type="submit" disabled={pinBusy} className="rounded-md bg-[#C4A35A] px-5 py-2 text-sm font-semibold text-[#080808] disabled:opacity-50">{pinBusy ? 'Checking…' : 'Unlock admin'}</button>
+        </div>
+      </form>
+    </div>
+  );
+
+
   const browserIds = new Set(config.stories.map(story => story.id));
   const publishedIds = new Set(liveStories.map(story => story.id));
   const stories = [...config.stories, ...liveStories.filter(story => !browserIds.has(story.id))];
-  const publishingKeyField = (id: string) => (
-    <label htmlFor={id} className="block max-w-md space-y-1 text-sm">
-      <span>Admin PIN</span>
-      <input id={id} type="password" autoComplete="off"
-        value={publishingKey} onChange={event => setPublishingKey(event.target.value)}
-        className="block w-full rounded-md border border-[#2D3340] bg-[#080808] px-3 py-2" />
-    </label>
-  );
-
   const notify = (msg: string) => {
     setStatusMessage(msg);
     window.setTimeout(() => setStatusMessage(''), 2400);
@@ -235,8 +260,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
     }
     const key = publishingKey.trim();
     if (publish && !key) {
-      setShowPublishingKey(true);
-      setStoryError('Enter your admin PIN below, then click Publish.');
+      setStoryError('Close and reopen admin to unlock publishing.');
       return;
     }
     setStoryError('');
@@ -546,7 +570,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                             onChange={event => {
                               if (!publishingKey.trim()) {
                                 setPublishingSettingsOpen(true);
-                                setExportError('Enter your admin PIN under Publishing settings once.');
+                                setExportError('Close and reopen admin to unlock publishing.');
                                 return;
                               }
                               const visible = event.target.checked;
@@ -590,7 +614,6 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
               {exportError && <p role="alert" className="text-sm text-[#FF6678]">{exportError}</p>}
               <details open={publishingSettingsOpen} onToggle={event => setPublishingSettingsOpen(event.currentTarget.open)} className="space-y-3 rounded-md border border-[#2D3340] p-4">
                 <summary className="cursor-pointer text-sm">Publishing settings</summary>
-                {publishingKeyField('story-list-key')}
                 <div className="flex flex-wrap gap-3">
                   <button type="button" disabled={!publishingKey.trim() || serverBusy} onClick={loadServerDrafts} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm disabled:opacity-50">Load saved drafts</button>
                   <button type="button" onClick={onPreviewStories} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm">Preview selected stories</button>
@@ -928,7 +951,6 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                   {storyError}
                 </div>
               )}
-              {showPublishingKey && publishingKeyField('story-form-key')}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#222732] pt-4">
                 <p className="text-xs text-[#9E9482]">
                   {publishingKey.trim() ? 'Drafts are saved privately in Neon.' : 'Save draft keeps a copy on this device.'}
