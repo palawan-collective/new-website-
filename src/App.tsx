@@ -814,32 +814,46 @@ export default function App() {
 
         <GallerySection config={siteConfig.gallery} />
 
-        <section id="publications" aria-labelledby="publication-heading" className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 py-10 sm:py-14">
-          <h2 id="publication-heading" className="mb-4 font-display text-3xl font-semibold">Digital Publication</h2>
-          <iframe
-            title="MerQato digital publication"
-            allowFullScreen
-            allow="autoplay; fullscreen; clipboard-write"
-            scrolling="no"
-            style={{ width: '100%', height: '400px', border: 0 }}
-            src="https://heyzine.com/flip-book/ff6d06076a.html"
-          />
-        </section>
-
-        <section aria-labelledby="palawan-weather-heading" className="px-4 py-10 sm:px-8 sm:py-14">
-          <div className="mx-auto w-full max-w-[650px]">
-            <h2 id="palawan-weather-heading" className="mb-4 font-display text-2xl font-semibold">
-              Palawan weather
-            </h2>
-            <iframe
-              title="Palawan weather map by Windy"
-              src={PALAWAN_WINDY_EMBED}
-              width={650}
-              height={450}
-              loading="lazy"
-              allowFullScreen
-              className="block h-[clamp(24rem,60vw,450px)] w-full rounded-md border border-[#DED5C3] bg-[#F5F0E6] dark:border-[#282520] dark:bg-[#0C0B0A]"
-            />
+        {/* Editorial field desk: shared responsive layout for external readers. */}
+        <section id="publications" aria-labelledby="field-desk-heading" className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 pb-10 sm:pb-14">
+          <div className="border-t border-[#DED5C3] dark:border-[#282520] pt-8 sm:pt-10">
+            <p className="mb-2 font-mono text-xs text-[#8A6820] dark:text-[#C4A35A]">From the Field</p>
+            <h2 id="field-desk-heading" className="font-display text-3xl sm:text-4xl font-semibold mb-6">Publications &amp; Island Conditions</h2>
+            <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-8 lg:gap-6">
+              <div className="min-w-0 flex flex-col">
+                <h3 id="publication-heading" className="font-display text-2xl font-semibold mb-3">Digital publication</h3>
+                <div className="overflow-hidden border border-[#DED5C3] dark:border-[#282520] bg-[#ECE4D4] dark:bg-[#0D1117]">
+                  <iframe
+                    title="MerQato digital publication"
+                    allowFullScreen
+                    allow="autoplay; fullscreen; clipboard-write"
+                    scrolling="no"
+                    loading="lazy"
+                    className="block"
+                    style={{ width: '100%', height: '400px', border: 0 }}
+                    src="https://heyzine.com/flip-book/ff6d06076a.html"
+                  />
+                </div>
+                <a href="https://heyzine.com/flip-book/ff6d06076a.html" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex self-start items-center gap-2 text-sm font-medium text-[#D6001C] dark:text-[#E8DFC8] hover:underline underline-offset-4">
+                  Read full edition <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+              </div>
+              <div className="min-w-0 flex flex-col">
+                <h3 id="palawan-weather-heading" className="font-display text-2xl font-semibold mb-3">Palawan weather</h3>
+                <div className="overflow-hidden border border-[#DED5C3] dark:border-[#282520] bg-[#ECE4D4] dark:bg-[#0D1117]">
+                  <iframe
+                    title="Palawan weather map by Windy"
+                    src={PALAWAN_WINDY_EMBED}
+                    loading="lazy"
+                    allowFullScreen
+                    className="block h-[400px] w-full border-0"
+                  />
+                </div>
+                <a href="https://www.windy.com/9.738/118.735" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex self-start items-center gap-2 text-sm font-medium text-[#D6001C] dark:text-[#E8DFC8] hover:underline underline-offset-4">
+                  Explore live weather <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
           </div>
         </section>
       </main>
