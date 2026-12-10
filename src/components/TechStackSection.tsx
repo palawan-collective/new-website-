@@ -48,29 +48,7 @@ interface ToolEntry {
 }
 
 function ToolListing({ entry }: { entry: ToolEntry }) {
-  if (entry.id === 'infra-github' || entry.id === 'infra-forgejo') {
-    return (
-      <li className="flex items-center">
-        <a href="https://forgejo.org/" target="_blank" rel="noopener noreferrer" aria-label="Forgejo 17.0 — a self-hosted, lightweight, open-source software forge" className="group block w-full max-w-[340px] py-2 focus-visible:outline-2 focus-visible:outline-[#D6001C] focus-visible:outline-offset-4">
-          <svg viewBox="0 0 510 250" className="block w-full h-auto" role="img" aria-label="Forgejo 17.0">
-            <g fill="none" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M27 111V66Q27 25 79 25" stroke="#FB6500" />
-              <circle cx="89" cy="25" r="12" stroke="#FB6500" />
-              <path d="M27 130V115Q27 75 79 75" stroke="#D00000" />
-              <circle cx="89" cy="75" r="12" stroke="#D00000" />
-              <circle cx="27" cy="141" r="12" stroke="#D00000" />
-            </g>
-            <text x="99" y="153" fontFamily="Jost, sans-serif" fontSize="110" fontWeight="400" letterSpacing="-5" fill="#F96500">orgejo</text>
-            <g className="fill-[#161513] dark:fill-[#E8DFC8]" fontFamily="Jost, sans-serif" fontWeight="600" fontSize="17" letterSpacing="-.4">
-              <text x="12" y="193" textLength="351" lengthAdjust="spacingAndGlyphs">A SELF-HOSTED, LIGHTWEIGHT,</text>
-              <text x="12" y="216" textLength="351" lengthAdjust="spacingAndGlyphs">OPEN-SOURCE SOFTWARE FORGE</text>
-            </g>
-            <text x="374" y="216" fontFamily="Jost, sans-serif" fontWeight="600" fontSize="57" fill="#D6001C">17.0</text>
-          </svg>
-        </a>
-      </li>
-    );
-  }
+  if (entry.id === 'infra-github' && entry.logoPreset === 'github') entry = { ...entry, name: 'Forgejo 17.0', logoPreset: 'forgejo', customImage: undefined, url: 'https://forgejo.org/', description: 'SELF-HOSTED, LIGHTWEIGHT, OPEN-SOURCE SOFTWARE FORGE' };
   const url = officialUrls.get(entry.id) || entry.url;
   const logo = (
     <span className="flex w-20 sm:w-24 shrink-0 items-center justify-center">
