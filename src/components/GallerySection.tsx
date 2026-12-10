@@ -5,15 +5,33 @@ import { GalleryConfig } from '../types/site';
 
 interface GallerySectionProps {
   config: GalleryConfig;
+  archive?: boolean;
 }
 
-export const GallerySection: React.FC<GallerySectionProps> = ({ config }) => {
+export const GallerySection: React.FC<GallerySectionProps> = ({ config, archive = false }) => {
   const prefersReducedMotion = useReducedMotion();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const visibleImages = config.images.filter(
-    (image) => image.enabled !== false && image.src.trim().length > 0
-  );
+  type Photo = {id:string; src:string; fullSrc:string; caption:string; collection:string; featured:boolean};
+  const [photos,setPhotos]=useState<Photo[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState(false);
+  const [limit,setLimit]=useState(24);
+  const [collection,setCollection]=useState('');
+  useEffect(()=>{
+    let cancelled=false;
+    const load=()=>fetch('/api/gallery',{cache:'no-store'}).then(async r=>{
+      if(!r.ok)throw Error('Gallery unavailable');
+      const data=await r.json();
+      if(!Array.isArray(data.images))throw Error('Invalid gallery');
+      if(!cancelled){setPhotos(data.images);setError(false)}
+    }).catch(()=>{if(!cancelled)setError(true)}).finally(()=>{if(!cancelled)setLoading(false)});
+    void load();
+    window.addEventListener('gallery-updated',load);
+    return()=>{cancelled=true;window.removeEventListener('gallery-updated',load)};
+  },[]);
+  const collections=[...new Set(photos.map(p=>p.collection).filter(Boolean))];
+  const visibleImages=archive?photos.filter(p=>!collection||p.collection===collection):[...photos.filter(p=>p.featured),...photos.filter(p=>!p.featured)].slice(0,4);
 
   const closeLightbox = useCallback(() => setLightboxIndex(null), []);
   const stepLightbox = useCallback(
@@ -46,32 +64,34 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ config }) => {
   return (
     <section
       id="gallery"
-      className="scroll-mt-[128px] max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-20 border-b border-[#DED5C3] dark:border-[#1B1F28]"
+      className="scroll-mt-[128px] max-w-[1200px] mx-auto px-5 sm:px-8 py-10 sm:py-14 border-b border-[#DED5C3] dark:border-[#1B1F28]"
     >
-      <div className="mb-8 sm:mb-10">
+      <div className="mb-6">
+        {archive && <a href="/#gallery" className="inline-block mb-5 text-sm underline text-[#D6001C]">Back to Field Notes</a>}
         <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6820] dark:text-[#C4A35A] mb-3">
           {config.kicker}
         </p>
         <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#161513] dark:text-[#E8DFC8] leading-tight">
-          {config.heading}
+          {archive ? "Photo archive" : config.heading}
         </h2>
         <div className="mt-3 w-10 h-[3px] bg-[#D6001C] dark:bg-[#E60023]" aria-hidden="true" />
       </div>
 
-      {visibleImages.length === 0 ? (
+      {!archive && photos.length > 0 && <a href="/gallery" className="inline-flex mb-5 text-sm font-medium text-[#D6001C] dark:text-[#E8DFC8] underline underline-offset-4">View all {photos.length} photographs</a>}
+      {archive && collections.length > 0 && <div className="flex flex-wrap gap-2 mb-5">{['',...collections].map(c=><button type="button" key={c} onClick={()=>{setCollection(c);setLimit(24)}} className={'border border-[#CBBFA8] dark:border-[#282520] px-3 py-2 text-xs '+(collection===c?'bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-black':'')}>{c||'All photographs'}</button>)}</div>}
+      {loading ? <p className="text-sm">Loading photographs…</p> : error ? <p role="alert" className="text-sm">Gallery temporarily unavailable.</p> : visibleImages.length === 0 ? (
         <div className="rounded-lg border border-dashed border-[#C9BEA8] dark:border-[#2A3040] px-6 py-14 flex flex-col items-center justify-center text-center">
           <ImageIcon className="w-8 h-8 text-[#8A6820] dark:text-[#C4A35A]" aria-hidden="true" />
           <p className="mt-4 font-display text-xl font-semibold text-[#161513] dark:text-[#E8DFC8]">
             Field photographs will live here.
           </p>
           <p className="mt-1.5 text-sm text-[#5A5347] dark:text-[#9E9482] max-w-md">
-            Journey photos are added in Admin Backoffice → Gallery. Nothing is faked or
-            placeholder stock — only real uploads appear on this page.
+            Photographs from the field will be published here.
           </p>
         </div>
       ) : (
-        <div className="columns-2 lg:columns-3 xl:columns-4 gap-3">
-          {visibleImages.map((image, idx) => (
+        <div className={archive ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3" : "grid grid-cols-2 lg:grid-cols-4 gap-3"}>
+          {visibleImages.slice(0, archive ? limit : 4).map((image, idx) => (
             <motion.button
               key={image.id}
               type="button"
@@ -80,16 +100,16 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ config }) => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.3, delay: prefersReducedMotion ? 0 : Math.min(idx * 0.03, 0.3) }}
-              className="mb-3 w-full break-inside-avoid block text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6001C] dark:focus-visible:ring-[#E60023] rounded-md"
+              className="w-full min-w-0 block text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6001C] dark:focus-visible:ring-[#E60023] rounded-md"
               aria-label={image.caption ? `View photo: ${image.caption}` : 'View photo'}
             >
-              <span className="block overflow-hidden rounded-md border border-[#DED5C3] dark:border-[#222733]">
+              <span className="block aspect-[4/3] overflow-hidden rounded-md border border-[#DED5C3] dark:border-[#222733]">
                 <img
                   src={image.src}
                   alt={image.caption || 'Field photograph'}
                   loading="lazy"
                   referrerPolicy="no-referrer"
-                  className="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
               </span>
               {image.caption.trim() && (
@@ -101,6 +121,8 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ config }) => {
           ))}
         </div>
       )}
+
+      {archive && visibleImages.length > limit && <button type="button" onClick={()=>setLimit(n=>n+24)} className="mt-6 px-5 py-2 border border-[#CBBFA8] dark:border-[#282520] text-sm">Load more ({visibleImages.length-limit} remaining)</button>}
 
       {current && (
         <div
@@ -149,7 +171,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ config }) => {
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={current.src}
+              src={current.fullSrc}
               alt={current.caption || 'Field photograph'}
               referrerPolicy="no-referrer"
               className="max-h-[80vh] w-auto max-w-full object-contain rounded-md"
