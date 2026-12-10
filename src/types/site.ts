@@ -119,6 +119,7 @@ export type EcosystemLogoPreset =
   | 'postgresql'
   | 'redis'
   | 'github'
+  | 'forgejo'
   | 'vercel'
   | 'ollama'
   | 'generic';
