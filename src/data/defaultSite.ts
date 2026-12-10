@@ -1,5 +1,5 @@
-import publishedStories from './publishedStories.json';
-import { SiteConfig, StoryCategory, StoryEntry } from '../types/site';
+import publishedStories from './publishedStories.json' with { type: 'json' };
+import type { SiteConfig, StoryCategory, StoryEntry } from '../types/site';
 
 export const CATEGORY_LABELS: Record<StoryCategory | 'all', string> = {
   all: 'All Stories',

@@ -2,8 +2,8 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import type { Request, Response } from 'express';
 import type { StoryEntry } from '../src/types/site';
-import { discoveryFiles } from '../src/data/discoveryFiles';
-import { STORY_MEDIA_TYPES } from '../src/data/storyMedia';
+import { discoveryFiles } from '../src/data/discoveryFiles.js';
+import { STORY_MEDIA_TYPES } from '../src/data/storyMedia.js';
 
 const documents = {
   'rss.xml': 'application/rss+xml',

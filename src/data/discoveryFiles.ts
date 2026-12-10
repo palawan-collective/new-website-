@@ -1,6 +1,6 @@
-import { DEFAULT_SITE_CONFIG, generateRssXml } from './defaultSite';
-import { storyPath } from './storyCovers';
-import { siteResources, workflowInquiry } from './workflowInquiry';
+import { DEFAULT_SITE_CONFIG, generateRssXml } from './defaultSite.js';
+import { storyPath } from './storyCovers.js';
+import { siteResources, workflowInquiry } from './workflowInquiry.js';
 
 const origin = 'https://merqato.digital';
 const { header } = DEFAULT_SITE_CONFIG;
