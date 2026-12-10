@@ -20,11 +20,6 @@ export default async function handler(req: Request,res: Response) {
   if (!process.env.DATABASE_URL) return res.status(503).json({error:'Gallery database unavailable.'});
   const sql = neon(process.env.DATABASE_URL);
   try {
-    await sql`CREATE TABLE IF NOT EXISTS public.site_gallery_photos (
-      id text PRIMARY KEY, caption text NOT NULL DEFAULT '', collection text NOT NULL DEFAULT '',
-      enabled boolean NOT NULL DEFAULT false, featured boolean NOT NULL DEFAULT false,
-      position integer NOT NULL DEFAULT 0, thumb bytea NOT NULL, photo bytea NOT NULL
-    )`;
     if (req.method === 'GET') {
       if (req.query.photo !== undefined) {
         const id = req.query.photo;
@@ -59,5 +54,5 @@ export default async function handler(req: Request,res: Response) {
       return rows.length?res.status(200).json({ok:true}):res.status(404).json({error:'Photo not found.'});
     }
     return res.status(400).json({error:'Invalid gallery action.'});
-  } catch(e) { return res.status(503).json({error:'Gallery database operation failed. Please retry.'}); }
+  } catch(e) { console.error('Gallery operation failed', e instanceof Error ? e.message : String(e)); return res.status(503).json({error:'Gallery database operation failed. Please retry.'}); }
 }
