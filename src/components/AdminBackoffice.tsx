@@ -540,33 +540,21 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                           <span>Edit</span>
                         </button>
 
-                        <details className="text-xs">
-                          <summary className="cursor-pointer px-2 py-2">More</summary>
-                          <div className="space-y-2 p-2">
-                            <label className="flex items-center gap-2">
-                              <input type="checkbox" checked={story.visible !== false}
-                                onChange={event => {
-                                  const updated = { ...story, visible: event.target.checked };
-                                  onSaveStories(browserIds.has(story.id)
-                                    ? config.stories.map(item => item.id === story.id ? updated : item)
-                                    : [...config.stories, updated]);
-                                }} />
-                              Show in preview
-                            </label>
-                            {publishedIds.has(story.id) && (
-                              <button type="button" disabled={serverBusy} className="underline disabled:opacity-50"
-                                onClick={() => {
-                                  if (publishingKey.trim()) void persistStory(story, 'unpublish');
-                                  else {
-                                    setPublishingSettingsOpen(true);
-                                    setExportError('Enter your admin PIN under Publishing settings, then choose Unpublish.');
-                                  }
-                                }}>
-                                Unpublish
-                              </button>
-                            )}
-                          </div>
-                        </details>
+                        <label className="flex min-h-10 items-center gap-2 text-xs">
+                          <input type="checkbox" checked={publishedIds.has(story.id)}
+                            disabled={serverBusy}
+                            onChange={event => {
+                              if (!publishingKey.trim()) {
+                                setPublishingSettingsOpen(true);
+                                setExportError('Enter your admin PIN under Publishing settings once.');
+                                return;
+                              }
+                              const visible = event.target.checked;
+                              const published = liveStories.find(item => item.id === story.id);
+                              void persistStory({ ...(visible ? story : published ?? story), visible }, visible ? 'publish' : 'unpublish');
+                            }} />
+                          Show on website
+                        </label>
                         {browserIds.has(story.id) && !publishedIds.has(story.id) && (confirmDeleteId === story.id ? (
                           <div className="flex items-center gap-1.5">
                             <button
@@ -859,7 +847,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                 <div className="flex flex-wrap gap-4 text-sm">
                   <label className="inline-flex min-h-10 items-center gap-2">
                     <input type="checkbox" checked={editingStory.visible !== false} onChange={e => setEditingStory({ ...editingStory, visible: e.target.checked })} />
-                    Show in preview
+                    Show in preview (not public visibility)
                   </label>
                   <label className="inline-flex min-h-10 items-center gap-2">
                     <input type="checkbox" checked={editingStory.featured ?? false} onChange={e => setEditingStory({ ...editingStory, featured: e.target.checked })} />
