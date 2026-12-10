@@ -20,6 +20,7 @@ import {
 import { AdminBackoffice } from './components/AdminBackoffice';
 import { BrandMark, GoldenArcBackdrop } from './components/BrandMark';
 import { StoryPage } from './components/StoryPage';
+import { readServerStories } from './data/storyBackend';
 import { storyCovers, storyPath } from './data/storyCovers';
 import { SovereignMotionDiagram } from './components/SovereignMotionDiagram';
 import { TechStackSection } from './components/TechStackSection';
@@ -207,7 +208,23 @@ export default function App() {
     }
   }, [siteConfig]);
 
-  const publicStories = storyPreview ? siteConfig.stories : DEFAULT_SITE_CONFIG.stories;
+  const [liveStories, setLiveStories] = useState<SiteConfig['stories'] | null>(null);
+  const [storyLoadSettled, setStoryLoadSettled] = useState(false);
+  const refreshStories = async () => {
+    setLiveStories(await readServerStories());
+    previewStories(false);
+  };
+
+  useEffect(() => {
+    let ignore = false;
+    readServerStories().then(stories => {
+      if (!ignore) setLiveStories(stories);
+    }).catch(() => { /* Keep the built-in stories available if the backend is offline. */ })
+      .finally(() => { if (!ignore) setStoryLoadSettled(true); });
+    return () => { ignore = true; };
+  }, []);
+
+  const publicStories = storyPreview ? siteConfig.stories : liveStories ?? DEFAULT_SITE_CONFIG.stories;
 
   const sortedStories = useMemo(() => {
     return publicStories.filter(story => story.visible !== false).sort((a, b) => {
@@ -239,6 +256,9 @@ export default function App() {
     const stories = publicStories.filter(story => story.visible !== false).sort((a, b) => b.isoDate.localeCompare(a.isoDate));
     const index = stories.findIndex((story) => encodeURIComponent(story.id) === storySegment);
     if (index < 0) {
+      if (!liveStories && !storyPreview && !storyLoadSettled) {
+        return <main className="max-w-3xl mx-auto p-8">Loading story…</main>;
+      }
       return (
         <main className="max-w-3xl mx-auto p-8">
           <h1 className="font-display text-4xl mb-4">Story not found</h1>
@@ -808,6 +828,7 @@ export default function App() {
         open={adminOpen}
         config={siteConfig}
         onUpdateConfig={setSiteConfig}
+        onServerStoriesChanged={refreshStories}
         onSaveStories={(stories) => {
           const next = { ...siteConfig, stories };
           localStorage.setItem(SITE_CONFIG_STORAGE_KEY, JSON.stringify(next));

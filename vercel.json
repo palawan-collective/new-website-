@@ -7,8 +7,20 @@
   "framework": null,
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/stories/:id",
       "destination": "/index.html"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "/api/stories?format=rss.xml"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/stories?format=sitemap.xml"
+    },
+    {
+      "source": "/index.md",
+      "destination": "/api/stories?format=index.md"
     }
   ],
   "headers": [

@@ -1,3 +1,4 @@
+import { readServerStories, writeServerStory, type StoryAction } from '../data/storyBackend';
 import { exportStoryRelease } from '../data/storyPublishing';
 import { describeStoryFile, saveStoryMedia, STORY_MEDIA_TYPES } from '../data/storyMedia';
 import { StoryMedia } from './StoryMedia';
@@ -32,6 +33,7 @@ interface AdminBackofficeProps {
   onClose: () => void;
   onPreviewStories: () => void;
   onSaveStories: (stories: StoryEntry[]) => void;
+  onServerStoriesChanged: () => Promise<void>;
 }
 
 type AdminTab = 'stories' | 'stack' | 'gallery' | 'header' | 'footer' | 'backup';
@@ -77,6 +79,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   onClose,
   onPreviewStories,
   onSaveStories,
+  onServerStoriesChanged,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('stories');
   const [editingStory, setEditingStory] = useState<StoryEntry | null>(null);
@@ -90,6 +93,8 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const [storyBusy, setStoryBusy] = useState(false);
   const [exportError, setExportError] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [publishingKey, setPublishingKey] = useState('');
+  const [serverBusy, setServerBusy] = useState(false);
 
   // Local editable form state for a story's paragraphs & tags
   const [tagsDraft, setTagsDraft] = useState('');
@@ -133,6 +138,44 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       setExporting(false);
     }
   };
+
+  const runServerAction = async (operation: () => Promise<void>) => {
+    setExportError('');
+    setServerBusy(true);
+    try {
+      await operation();
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Could not reach the story server.');
+    } finally {
+      setServerBusy(false);
+    }
+  };
+
+  const loadServerDrafts = () => runServerAction(async () => {
+    const drafts = await readServerStories(publishingKey.trim());
+    const existing = new Set(config.stories.map(story => story.id));
+    const bundled = new Map(DEFAULT_SITE_CONFIG.stories.map(story => [story.id, story]));
+    const remote = new Map(drafts.map(story => [story.id, story]));
+    const untouched = config.stories.map(story => {
+      const original = bundled.get(story.id);
+      return original && JSON.stringify(story) === JSON.stringify(original) ? remote.get(story.id) ?? story : story;
+    });
+    onSaveStories([...untouched, ...drafts.filter(story => !existing.has(story.id))]);
+    notify('Server drafts loaded. Browser edits were kept.');
+  });
+
+  const persistStory = (story: StoryEntry, action: StoryAction) => runServerAction(async () => {
+    const updated = await writeServerStory(story, action, publishingKey.trim());
+    onSaveStories(config.stories.map(item => item.id === updated.id ? updated : item));
+    if (action !== 'draft') {
+      try {
+        await onServerStoriesChanged();
+      } catch {
+        setExportError('The server saved your change. Refresh the page to reload the public timeline.');
+      }
+    }
+    notify(action === 'publish' ? 'Story published.' : action === 'unpublish' ? 'Story unpublished.' : 'Draft saved to Neon.');
+  });
 
   const openStoryEditor = (story: StoryEntry | null) => {
     setMediaFile(undefined);
@@ -400,8 +443,13 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
           {activeTab === 'stories' && !editingStory && (
             <div className="space-y-6">
               <div className="space-y-3 rounded-md border border-[#2D3340] p-4">
-                <p className="text-sm">Edits and device uploads stay in this browser. Checked stories appear in the preview and in the release. To publish, add the exported files to the repository and deploy through Vercel.</p>
+                <p className="text-sm">Save your edits in this browser first. Enter the publishing key, then choose Publish on the story you want live. Save to Neon keeps a private draft; Preview uses the local visibility checkboxes.</p>
+                <label className="block text-sm" htmlFor="story-publishing-key">Publishing key</label>
+                <input id="story-publishing-key" type="password" autoComplete="off"
+                  value={publishingKey} onChange={event => setPublishingKey(event.target.value)}
+                  className="w-full max-w-md rounded-md border border-[#2D3340] bg-[#080808] px-3 py-2 text-sm" />
                 <div className="flex flex-wrap gap-3">
+                  <button type="button" disabled={!publishingKey.trim() || serverBusy} onClick={loadServerDrafts} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm disabled:opacity-50">Load Neon drafts</button>
                   <button type="button" onClick={onPreviewStories} className="rounded-md border border-[#2D3340] px-3 py-2 text-sm">Preview checked stories</button>
                   <button type="button" disabled={exporting} onClick={exportRelease} className="rounded-md bg-[#C4A35A] px-3 py-2 text-sm font-medium text-[#080808] disabled:opacity-50">
                     {exporting ? 'Preparing release…' : 'Export publish package'}
@@ -444,7 +492,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
               <div className="flex items-center justify-between gap-4">
                 <h3 className="font-display text-xl font-semibold text-[#E8DFC8]">
-                  Published Timeline Entries
+                  Story drafts and published entries
                 </h3>
                 <button
                   type="button"
@@ -495,7 +543,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                                 setExportError('Could not save visibility. Check available browser storage.');
                               }
                             }} />
-                          Visible
+                          Visible in preview
                         </label>
                         <button
                           type="button"
@@ -506,6 +554,18 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                           <span>Edit</span>
                         </button>
 
+                        <div className="flex flex-wrap gap-2">
+                          {([
+                            ['draft', 'Save to Neon'], ['publish', 'Publish'], ['unpublish', 'Unpublish'],
+                          ] as const).map(([action, label]) => (
+                            <button key={action} type="button"
+                              disabled={!publishingKey.trim() || serverBusy}
+                              onClick={() => persistStory(story, action)}
+                              className="rounded-md border border-[#2D3340] px-3 py-1.5 text-xs disabled:opacity-50">
+                              {label}
+                            </button>
+                          ))}
+                        </div>
                         {confirmDeleteId === story.id ? (
                           <div className="flex items-center gap-1.5">
                             <button

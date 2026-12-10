@@ -14,6 +14,7 @@ export default defineConfig(() => {
         name: 'site-discovery-files',
         generateBundle() {
           for (const [fileName, source] of Object.entries(discoveryFiles())) {
+            if (process.env.VERCEL === '1' && ['rss.xml', 'sitemap.xml', 'index.md'].includes(fileName)) continue;
             this.emitFile({type: 'asset', fileName, source});
           }
         },
