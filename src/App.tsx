@@ -34,6 +34,7 @@ const SITE_CONFIG_STORAGE_KEY = 'merqato_site_config_v4';
 const LEGACY_V3_STORAGE_KEY = 'merqato_site_config_v3';
 const LEGACY_V2_STORAGE_KEY = 'merqato_site_config_v2';
 const THEME_STORAGE_KEY = 'merqato_theme_mode_v1';
+const PALAWAN_WINDY_EMBED = 'https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=default&metricTemp=default&metricWind=default&zoom=6&overlay=wind&product=ecmwf&level=surface&lat=7.776&lon=122.278&detailLat=9.738&detailLon=118.735&detail=true&pressure=true&message=true';
 /** Default platform ids added after the v2 config format; merged in once on v2 -> v3 migration. */
 const NEW_PLATFORM_IDS = ['ai-medgemma', 'ai-inkling', 'ai-mistral'];
 /** Vendor website URLs by tech-stack entry id, backfilled once on v3 -> v4 migration. */
@@ -812,6 +813,23 @@ export default function App() {
         </section>
 
         <GallerySection config={siteConfig.gallery} />
+
+        <section aria-labelledby="palawan-weather-heading" className="px-4 py-10 sm:px-8 sm:py-14">
+          <div className="mx-auto w-full max-w-[650px]">
+            <h2 id="palawan-weather-heading" className="mb-4 font-display text-2xl font-semibold">
+              Palawan weather
+            </h2>
+            <iframe
+              title="Palawan weather map by Windy"
+              src={PALAWAN_WINDY_EMBED}
+              width={650}
+              height={450}
+              loading="lazy"
+              allowFullScreen
+              className="block h-[clamp(24rem,60vw,450px)] w-full rounded-md border border-[#DED5C3] bg-[#F5F0E6] dark:border-[#282520] dark:bg-[#0C0B0A]"
+            />
+          </div>
+        </section>
       </main>
 
       <SiteFooter config={siteConfig} onAdmin={() => setAdminOpen(true)} />
