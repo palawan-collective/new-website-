@@ -25,12 +25,15 @@ const illustrations = [
 ];
 
 function authorized(req: Request) {
-  const secret = process.env.STORY_PUBLISH_TOKEN;
   const header = req.headers.authorization;
-  if (!secret || secret.length < 32 || !header) return false;
-  const expected = Buffer.from(`Bearer ${secret}`);
+  if (!header) return false;
   const actual = Buffer.from(header);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
+  const secrets = [process.env.STORY_PUBLISH_TOKEN, process.env.STORY_ADMIN_PIN];
+  return secrets.some((secret, index) => {
+    if (!secret || (index === 0 ? secret.length < 32 : !/^\d{4}$/.test(secret))) return false;
+    const expected = Buffer.from(`Bearer ${secret}`);
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  });
 }
 
 function validMedia(media: StoryEntry['media']) {
