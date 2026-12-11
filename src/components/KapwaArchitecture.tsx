@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, Database, Folder, FolderOpen, GitBranch, Layers, MessagesSquare, Server, ShieldCheck, Volume2 } from 'lucide-react';
+import { ArrowDown, Database, Folder, FolderOpen, GitBranch, Laptop, Layers, MessagesSquare, Server, ShieldCheck } from 'lucide-react';
 
 /**
  * KAPWA OS — visual code tree & tech stack.
@@ -52,10 +52,10 @@ const LAYERS: Layer[] = [
 
 const OPTIONAL: Layer[] = [
   {
-    icon: <Volume2 size={16} aria-hidden="true" />,
-    name: 'Optional — voice and local helper',
-    tech: 'Python + LiveKit (voice-agent/) · Node.js + Express (server/)',
-    role: 'TALA voice sessions and an optional local resort-operator helper (OpenRouter or local Ollama). Core operations run without them.',
+    icon: <Laptop size={16} aria-hidden="true" />,
+    name: 'Optional — local helper program',
+    tech: 'Node.js + Express (server/)',
+    role: 'A small optional program that runs on the property’s own computer — the resort operator helper and AI guide, using OpenRouter or a local Ollama model. Core operations run without it.',
     optional: true,
   },
 ];
@@ -101,7 +101,7 @@ const TREE: Array<[string, string]> = [
   ['│   ├── ALL_MIGRATIONS_COMBINED.sql', 'All migrations in one file'],
   ['│   ├── ALL_MIGRATIONS_COMBINED.guarded.sql', 'Safety-checked combined file (Dec 11)'],
   ['│   └── config.toml', ''],
-  ['├── voice-agent/', 'TALA voice helper (Python + LiveKit, optional)'],
+  ['├── voice-agent/', 'Voice program (Python + LiveKit)'],
   ['│   ├── agent/', 'livekit_agent · orchestrator · persona'],
   ['│   │   ├── loops/', 'Planner → execution → repair → verification'],
   ['│   │   ├── tools/', 'Booking, discovery, info, ops tools'],
