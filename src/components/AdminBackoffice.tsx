@@ -107,6 +107,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const [exportError, setExportError] = useState('');
   const [exporting, setExporting] = useState(false);
   const [publishingKey, setPublishingKey] = useState('');
+  const [serverStories, setServerStories] = useState<StoryEntry[]>(liveStories);
   const onUpdateConfig = (next: SiteConfig) => { void updateShared(next,publishingKey).catch(()=>{}); };
   const onClose = () => { if(!publishingKey){closeAdmin();return;} void onFlushConfig(publishingKey).then(closeAdmin).catch(()=>{}); };
   const [migrationBusy,setMigrationBusy]=useState(false);
@@ -118,8 +119,10 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
     setPinBusy(true);
     setPinError('');
     try {
-      await readServerStories(pin.trim());
+      const remoteStories = await readServerStories(pin.trim());
+      setServerStories(remoteStories);
       setPublishingKey(pin.trim());
+      try { await onServerStoriesChanged(); } catch { /* Authenticated server list is already loaded below. */ }
       try { sessionStorage.setItem('merqato-admin-session-key', pin.trim()); } catch { /* session remains in memory */ }
       setPinInput('');
     } catch {
@@ -130,11 +133,16 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
     }
   };
   useEffect(() => {
-    if (!open || publishingKey) return;
+    if (!open) return;
+    if (publishingKey) {
+      let active = true;
+      void readServerStories(publishingKey).then(remote => { if (active) setServerStories(remote); }).catch(() => {});
+      return () => { active = false; };
+    }
     let saved = '';
     try { saved = sessionStorage.getItem('merqato-admin-session-key') ?? ''; } catch { /* no storage */ }
     if (saved) void unlockAdmin(saved);
-  }, [open]);
+  }, [open, publishingKey]);
   const [publishingSettingsOpen, setPublishingSettingsOpen] = useState(false);
   const [serverBusy, setServerBusy] = useState(false);
 
@@ -185,7 +193,10 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
   const browserIds = new Set(config.stories.map(story => story.id));
   const publishedIds = new Set(liveStories.map(story => story.id));
-  const stories = [...config.stories, ...liveStories.filter(story => !browserIds.has(story.id))];
+  const serverIds = new Set(serverStories.map(story => story.id));
+  // Neon is the source of truth for any story with a server record. Browser defaults
+  // are only fallbacks for stories that have never been saved to the server.
+  const stories = [...serverStories, ...config.stories.filter(story => !serverIds.has(story.id))];
   const notify = (msg: string) => {
     setStatusMessage(msg);
     window.setTimeout(() => setStatusMessage(''), 2400);
@@ -218,6 +229,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
   const loadServerDrafts = () => runServerAction(async () => {
     const drafts = await readServerStories(publishingKey.trim());
+    setServerStories(drafts);
     const existing = new Set(config.stories.map(story => story.id));
     const bundled = new Map(DEFAULT_SITE_CONFIG.stories.map(story => [story.id, story]));
     const remote = new Map(drafts.map(story => [story.id, story]));
@@ -231,6 +243,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
   const persistStory = (story: StoryEntry, action: StoryAction) => runServerAction(async () => {
     const updated = await writeServerStory(story, action, publishingKey.trim());
+    setServerStories(current => [updated, ...current.filter(item => item.id !== updated.id)]);
     onSaveStories([updated, ...config.stories.filter(item => item.id !== updated.id)]);
     if (action !== 'draft') {
       try {
@@ -326,6 +339,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       storeStory(finalized);
       if (key) {
         const saved = await writeServerStory(finalized, publish ? 'publish' : 'draft', key);
+        setServerStories(current => [saved, ...current.filter(item => item.id !== saved.id)]);
         storeStory(saved);
         if (publish) {
           try {
