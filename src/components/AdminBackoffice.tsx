@@ -30,7 +30,11 @@ interface AdminBackofficeProps {
   open: boolean;
   config: SiteConfig;
   liveStories: StoryEntry[];
-  onUpdateConfig: (next: SiteConfig) => void;
+  onUpdateConfig: (next: SiteConfig, pin: string, immediate?: boolean) => Promise<void>;
+  configSync: string;
+  needsMigration: boolean;
+  onMigrateConfig: (pin: string) => Promise<void>;
+  onFlushConfig: (pin: string) => Promise<void>;
   onClose: () => void;
   onPreviewStories: () => void;
   onSaveStories: (stories: StoryEntry[]) => void;
@@ -82,8 +86,9 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   open,
   config,
   liveStories,
-  onUpdateConfig,
-  onClose,
+  onUpdateConfig: updateShared,
+  configSync, needsMigration, onMigrateConfig, onFlushConfig,
+  onClose: closeAdmin,
   onPreviewStories,
   onSaveStories,
   onServerStoriesChanged,
@@ -101,6 +106,9 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const [exportError, setExportError] = useState('');
   const [exporting, setExporting] = useState(false);
   const [publishingKey, setPublishingKey] = useState('');
+  const onUpdateConfig = (next: SiteConfig) => { void updateShared(next,publishingKey).catch(()=>{}); };
+  const onClose = () => { if(!publishingKey){closeAdmin();return;} void onFlushConfig(publishingKey).then(closeAdmin).catch(()=>{}); };
+  const [migrationBusy,setMigrationBusy]=useState(false);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
   const [pinBusy, setPinBusy] = useState(false);
@@ -456,6 +464,11 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
         className="w-full max-w-5xl my-auto rounded-xl border border-[#262B36] bg-[#0D1117] text-[#E8DFC8] flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="px-6 py-3 border-b border-[#222732] text-sm" role="status">
+          <span>{configSync}</span>
+          <button type="button" className="ml-3 underline" onClick={()=>void onFlushConfig(publishingKey).catch(()=>{})}>Save pending changes</button>
+          {needsMigration && <div className="mt-2 flex flex-wrap items-center gap-3"><span>Saved settings from this device are not yet on the server.</span><button type="button" disabled={migrationBusy} className="px-3 py-2 rounded bg-[#C4A35A] text-[#080808]" onClick={async()=>{setMigrationBusy(true);try{await onMigrateConfig(publishingKey)}catch{}finally{setMigrationBusy(false)}}}>Publish this device's existing settings</button></div>}
+        </div>
         {/* Top Admin Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-b border-[#222732]">
           <div>
@@ -463,7 +476,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
               Site Admin Backoffice
             </h2>
             <p className="text-xs text-[#9E9482]">
-              Edit, add, or delete timeline stories, header clocks &amp; links, social URLs, footer sites, and disclaimers. Changes persist automatically — Tech Stack changes apply when you press Save Changes.
+              Edit, add, or delete timeline stories, header clocks &amp; links, social URLs, footer sites, and disclaimers. Settings are shared through Neon. Tech Stack changes apply when you press Save Changes.
             </p>
           </div>
 
@@ -1376,7 +1389,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
           <div className={activeTab === 'stack' ? undefined : 'hidden'}>
             <TechStackAdminTab
               techStack={config.techStack}
-              onChange={(nextStack) => onUpdateConfig({ ...config, techStack: nextStack })}
+              onChange={(nextStack) => updateShared({ ...config, techStack: nextStack },publishingKey,true)}
               onNotify={notify}
             />
           </div>
