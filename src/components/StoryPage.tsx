@@ -1,6 +1,7 @@
 import { StoryMarkdown, StoryDeveloperNotes, StoryActionLinks } from './StoryMarkdown';
 import { StoryMedia } from './StoryMedia';
 import { SusiArchitecture } from './SusiArchitecture';
+import { KapwaArchitecture } from './KapwaArchitecture';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Copy, Moon, Sun } from 'lucide-react';
 import { storyToMarkdown } from '../data/defaultSite';
@@ -134,6 +135,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
             <StoryMarkdown text={story.bodyMarkdown ?? story.paragraphs.join('\n\n')} paperMode={paperMode}/>
           </div>
           {story.id === 'merqato-digital-island-hospitality' && <SusiArchitecture paperMode={paperMode} />}
+          {story.id === 'kapwa-your-own-operating-system' && <KapwaArchitecture paperMode={paperMode} />}
           <StoryDeveloperNotes text={story.technicalMarkdown ?? ''} paperMode={paperMode}/>
           
           {/* Pull Quote with clean top/bottom hairline rules */}
