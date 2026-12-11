@@ -49,7 +49,7 @@ interface ToolEntry {
 
 function ToolListing({ entry }: { entry: ToolEntry }) {
   if (entry.id === 'infra-github' && entry.logoPreset === 'github') entry = { ...entry, name: 'Forgejo 17.0', logoPreset: 'forgejo', customImage: undefined, url: 'https://forgejo.org/', description: 'SELF-HOSTED, LIGHTWEIGHT, OPEN-SOURCE SOFTWARE FORGE' };
-  const url = officialUrls.get(entry.id) || entry.url;
+  const url = entry.url || officialUrls.get(entry.id);
   const logo = (
     <span className="flex w-20 sm:w-24 shrink-0 items-center justify-center">
       {entry.customImage ? (
