@@ -23,9 +23,29 @@
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500&family=Jost:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <style>
+      /* Compact, labeled support control; no space consumed in the page layout. */
+      #merqato-support-label {
+        position: fixed; right: calc(86px + env(safe-area-inset-right, 0px));
+        bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+        z-index: 35; display: inline-flex; align-items: center; min-height: 44px;
+        padding: 0 12px; border-radius: 24px; background: #D6001C;
+        color: #fff; font: 500 13px/1.2 Jost, sans-serif; text-decoration: none;
+        box-shadow: 0 2px 9px #0002; white-space: nowrap;
+      }
+      #merqato-support-label:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+      body:has([role="dialog"][aria-modal="true"]) #merqato-support-label,
+      body:has([role="dialog"][aria-modal="true"]) #bmc-wbtn,
+      body:has([role="dialog"][aria-modal="true"]) #bmc-iframe { visibility: hidden !important; pointer-events: none !important; }
+      @media (max-width: 380px) {
+        #merqato-support-label { right: calc(80px + env(safe-area-inset-right, 0px)); font-size: 12px; padding: 0 9px; }
+      }
+    </style>
   </head>
   <body class="bg-[#F5F0E6] text-[#161513] dark:bg-[#080808] dark:text-[#E8DFC8] antialiased selection:bg-[#D6001C] selection:text-[#F5EFE2] transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <a id="merqato-support-label" href="https://www.buymeacoffee.com/davidlesmith" target="_blank" rel="noopener noreferrer" aria-label="Support our cause on Buy Me a Coffee (opens in a new tab)">Support our cause</a>
+    <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="davidlesmith" data-description="Support our cause on Buy Me a Coffee!" data-message="Thank you for visiting and supporting our cause." data-color="#D6001C" data-position="Right" data-x_margin="18" data-y_margin="18"></script>
   </body>
 </html>
