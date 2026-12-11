@@ -12,7 +12,7 @@ import { LOGO_PRESET_OPTIONS, renderEcosystemLogo } from './EcosystemLogos';
 
 interface TechStackAdminTabProps {
   techStack: TechStackConfig;
-  onChange: (next: TechStackConfig) => void;
+  onChange: (next: TechStackConfig) => Promise<void>;
   onNotify: (msg: string) => void;
 }
 
@@ -132,10 +132,12 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
   const visibleInfraCount = draft.infrastructure.filter((i) => i.enabled !== false).length;
   const visiblePlatformCount = draft.aiPlatforms.filter((p) => p.enabled !== false).length;
 
-  const handleSave = () => {
-    if (!isDirty) return;
-    onChange(draft);
-    onNotify('Tech Stack saved. Changes are now live on the site.');
+  const [saving,setSaving]=useState(false);
+  const handleSave = async () => {
+    if (!isDirty || saving) return;
+    setSaving(true);
+    try { await onChange(draft); } catch { onNotify('Save failed. Use Save pending changes to retry.'); return; } finally { setSaving(false); }
+    onNotify('Tech Stack saved to Neon for all devices.');
     setJustSaved(true);
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => setJustSaved(false), 2400);
@@ -928,7 +930,7 @@ export const TechStackAdminTab: React.FC<TechStackAdminTabProps> = ({
           <button
             type="button"
             onClick={handleSave}
-            disabled={!isDirty}
+            disabled={!isDirty || saving}
             className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-md whitespace-nowrap transition-colors ${
               isDirty
                 ? 'bg-[#C4A35A] text-[#080808] hover:bg-[#D2B36D] cursor-pointer'
