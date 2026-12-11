@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, FileSpreadsheet, ReceiptText } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 
 const studio = 'https://studio.palawancollective.com';
 const toolbox = 'https://tools.merqato.digital';
@@ -11,9 +11,9 @@ const editors = [
 ];
 
 const susiFeatures = [
-  { icon: ReceiptText, name: 'Sequential invoices', description: 'Numbered in order, issued from the same screen.' },
-  { icon: BookOpen, name: 'Sales & Purchase Books', description: 'Sales, purchases and expenses kept in one place.' },
-  { icon: FileSpreadsheet, name: '2550Q, one click', description: 'Quarterly VAT figures generated from your entries.' },
+  { art: 'susi-invoices', name: 'Sequential invoices', description: 'Numbered in order, issued from the same screen.' },
+  { art: 'susi-books', name: 'Sales & Purchase Books', description: 'Sales, purchases and expenses kept in one place.' },
+  { art: 'susi-vat', name: '2550Q, one click', description: 'Quarterly VAT figures generated from your entries.' },
 ];
 
 export function ToolsSection() {
@@ -46,15 +46,13 @@ export function ToolsSection() {
         <div className="flex min-w-0 flex-col border-t border-[#CBBFA8] pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0 lg:pl-10 dark:border-[#39342b]">
           <div className="flex items-baseline gap-3">
             <h3 className="font-display text-3xl font-semibold sm:text-4xl">SUSI Books</h3>
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#047857] dark:text-[#34D399]">Free</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#D6001C] dark:text-[#FF5369]">Free</span>
           </div>
           <p className="mt-1 text-base">BIR-compliant accounting for Philippine businesses.</p>
           <ul className="my-5 space-y-2">
             {susiFeatures.map(feature => (
               <li key={feature.name} className="flex min-h-16 items-center gap-3 py-1 sm:gap-4">
-                <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-[#059669]/10 text-[#047857] sm:h-16 sm:w-16 dark:bg-[#059669]/20 dark:text-[#34D399]">
-                  <feature.icon className="h-6 w-6" strokeWidth={1.5} />
-                </span>
+                <img src={`/assets/tools/${feature.art}.webp`} alt="" width={192} height={192} loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover sm:h-16 sm:w-16" />
                 <span className="min-w-0">
                   <span className="block font-semibold">{feature.name}</span>
                   <span className="block text-sm text-[#51483c] dark:text-[#C8BEA8]">{feature.description}</span>
