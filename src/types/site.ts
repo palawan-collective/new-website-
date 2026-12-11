@@ -39,6 +39,9 @@ export interface StoryEntry {
   illustration: IllustrationKey;
   pullQuote: string;
   paragraphs: string[];
+  bodyMarkdown?: string;
+  technicalMarkdown?: string;
+  actionLinks?: { label: string; url: string }[];
   fieldNotes: {
     label: string;
     detail: string;
