@@ -48,7 +48,7 @@ export const MedGemmaLogo: React.FC<{ className?: string }> = ({ className = 'w-
 );
 
 export const InklingLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => {
-  // Thinking Machines wordmark (two-line letterforms) — the correct
+  // Thinking Machines wordmark (two-line letterforms) â€” the correct
   // Inkling brand mark. Wide format (2.6:1): the caller's square-slot width
   // is swapped for the aspect-matched width for its height, so the wordmark
   // keeps its proportions in the row instead of collapsing.
@@ -153,7 +153,7 @@ export const OpenCodeLogo: React.FC<{ className?: string; themeAdaptive?: boolea
   className = 'w-6 h-6',
   themeAdaptive = false,
 }) => {
-  // OpenCode wordmark (641x115, ~5.6:1) — vendor-supplied theme pair:
+  // OpenCode wordmark (641x115, ~5.6:1) â€” vendor-supplied theme pair:
   // light file = dark letterforms for light surfaces; dark file = light
   // letterforms for dark surfaces. Aspect-matched width swap (like
   // Inkling) so the wide wordmark fills its slot instead of collapsing
@@ -233,16 +233,6 @@ export const RedisLogo: React.FC<{ className?: string }> = ({ className = 'w-9 h
   </svg>
 );
 
-export const GitHubOctocatLogo: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
-    />
-  </svg>
-);
-
 export const VercelTriangleLogo: React.FC<{ className?: string }> = ({ className = 'w-7 h-7' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
     <path d="M12 3.5 22 20.5H2L12 3.5Z" />
@@ -289,7 +279,6 @@ export const LOGO_PRESET_OPTIONS: { value: EcosystemLogoPreset; label: string }[
   { value: 'upcloud', label: 'UpCloud' },
   { value: 'postgresql', label: 'PostgreSQL' },
   { value: 'redis', label: 'Redis' },
-  { value: 'github', label: 'GitHub' },
   { value: 'forgejo', label: 'Forgejo' },
   { value: 'vercel', label: 'Vercel' },
   { value: 'ollama', label: 'Ollama' },
@@ -334,8 +323,6 @@ export function renderEcosystemLogo(
       return <RedisLogo className={className} />;
     case 'forgejo':
       return <svg viewBox="0 0 48 48" className={className} aria-hidden="true" fill="none" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 34V18C9 9 16 6 30 6" stroke="#FB6500"/><circle cx="35" cy="6" r="4.2" stroke="#FB6500"/><path d="M9 34V30C9 21 16 19 30 19" stroke="#D00000"/><circle cx="35" cy="19" r="4.2" stroke="#D00000"/><circle cx="9" cy="39" r="4.2" stroke="#D00000"/></svg>;
-    case 'github':
-      return <GitHubOctocatLogo className={className} />;
     case 'vercel':
       return <VercelTriangleLogo className={className} />;
     case 'ollama':

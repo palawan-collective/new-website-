@@ -16,7 +16,6 @@ served at `/api/stories?media=<id>`), the same flow the admin editor uses.
 ## Prominent links (in the admin UI, in this order)
 
 1. **Use SUSI Books — Free** → https://susi.merqato.digital/
-2. **Source code (branch bir-compliance)** → https://github.com/palawan-collective/palawan-books
 
 ## STORY — paste into the Story editor
 
@@ -95,7 +94,6 @@ The stack is Next.js 16 with React 19 and TypeScript, Tailwind CSS 4, and shadcn
 
 The point of all that, beyond the fact that I like these tools: there's no vendor cloud in the middle. Your data sits in your own Postgres database. Run it on your machine, on a VPS you keep forgetting to cancel, or against a free-tier cloud backend. If you get annoyed with this project you can walk away and take every row with you. That's the feature.
 
-Repo's here: [github.com/palawan-collective/palawan-books](https://github.com/palawan-collective/palawan-books), branch `bir-compliance`.
 
 | | Option A — fully local | Option B — free cloud backend |
 | --- | --- | --- |
@@ -115,7 +113,7 @@ You need three values to get it running. Everything else can be blank.
 ## Option A — fully local, costs nothing
 
 ```bash
-git clone -b bir-compliance https://github.com/palawan-collective/palawan-books.git
+git clone -b bir-compliance <repository-url>
 cd palawan-books
 cp .env.example .env.production
 ```

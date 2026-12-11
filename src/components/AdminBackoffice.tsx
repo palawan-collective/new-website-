@@ -1226,7 +1226,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
               {/* Social Media Links */}
               <div className="p-5 rounded-lg border border-[#222732] bg-[#080808] space-y-4">
                 <h3 className="font-display text-xl font-semibold text-[#E8DFC8]">
-                  Social Media Links (LinkedIn · GitHub · Forgejo · X.com)
+                  Social Media Links (LinkedIn · Forgejo · X.com)
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {config.footer.socials.map((soc, idx) => (

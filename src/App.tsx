@@ -90,10 +90,12 @@ function loadInitialConfig(): SiteConfig {
         enabled: item.enabled ?? true,
         url: item.url ?? DEFAULT_URL_BY_ID.get(item.id),
       })),
-      infrastructure: rawStack.infrastructure.map((item) => item.id === 'infra-github' && item.logoPreset === 'github' ? {
+      infrastructure: rawStack.infrastructure.map((item) => item.id === 'infra-github' ? {
         ...item,
-        name: 'Forgejo 17.0',
-        role: 'SELF-HOSTED, LIGHTWEIGHT, OPEN-SOURCE SOFTWARE FORGE',
+        id: 'infra-forgejo',
+        name: 'Forgejo',
+        role: 'Self-hosted source control for every project',
+        environment: 'Our VPS · private',
         logoPreset: 'forgejo' as const,
         url: 'https://forgejo.org/',
         customImage: undefined,
