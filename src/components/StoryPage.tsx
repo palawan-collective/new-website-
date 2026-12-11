@@ -1,3 +1,4 @@
+import { StoryMarkdown, StoryDeveloperNotes, StoryActionLinks } from './StoryMarkdown';
 import { StoryMedia } from './StoryMedia';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Copy, Moon, Sun } from 'lucide-react';
@@ -126,23 +127,13 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
 
           <p className="mb-6 max-w-[66ch] text-lg leading-relaxed">{story.summary}</p>
 
-          <div className="space-y-5 max-w-[66ch] text-[16px] leading-[1.75]">
-            {story.paragraphs.map((para, index) => (
-              <p
-                key={index}
-                className={
-                  index === 0
-                    ? `essay-dropcap ${paperMode ? 'text-[#1F1D19]' : 'text-[#E8DFC8]'}`
-                    : paperMode
-                    ? 'text-[#2C2924]'
-                    : 'text-[#D6CCB4]'
-                }
-              >
-                {para}
-              </p>
-            ))}
+          <StoryActionLinks links={story.actionLinks ?? []} paperMode={paperMode} />
+          {story.technicalMarkdown?.trim() && <a href="#developer-notes" className="inline-flex mb-6 text-sm underline underline-offset-4 text-[#D6001C]">Jump to technical &amp; developer notes ↓</a>}
+          <div className="max-w-[72ch] min-w-0">
+            <StoryMarkdown text={story.bodyMarkdown ?? story.paragraphs.join('\n\n')} paperMode={paperMode}/>
           </div>
-
+          <StoryDeveloperNotes text={story.technicalMarkdown ?? ''} paperMode={paperMode}/>
+          
           {/* Pull Quote with clean top/bottom hairline rules */}
           {story.pullQuote && <blockquote
             className={`my-9 py-6 border-y font-display italic text-xl sm:text-2xl leading-snug ${
