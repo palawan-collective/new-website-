@@ -1,6 +1,7 @@
 import { readServerStories, writeServerStory, type StoryAction } from '../data/storyBackend';
 import { exportStoryRelease } from '../data/storyPublishing';
 import { describeStoryFile, saveStoryMedia, STORY_MEDIA_TYPES } from '../data/storyMedia';
+import { StoryBodyEditor } from './StoryBodyEditor';
 import { StoryMedia } from './StoryMedia';
 import React, { useEffect, useState } from 'react';
 import {
@@ -140,6 +141,8 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   // Local editable form state for a story's paragraphs & tags
   const [tagsDraft, setTagsDraft] = useState('');
   const [paragraphsDraft, setParagraphsDraft] = useState('');
+  const [technicalDraft,setTechnicalDraft]=useState('');
+  const [inlineBusy,setInlineBusy]=useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -244,7 +247,8 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
     if (story) {
       setEditingStory({ ...story, fieldNotes: story.fieldNotes.map((n) => ({ ...n })) });
       setTagsDraft(story.tags.join(', '));
-      setParagraphsDraft(story.paragraphs.join('\n\n'));
+      setParagraphsDraft(story.bodyMarkdown ?? story.paragraphs.join('\n\n'));
+      setTechnicalDraft(story.technicalMarkdown ?? '');
       setIsNewStory(false);
     } else {
       const lastIssue = Math.max(0, ...stories.map(item => Number(item.issueNumber.match(/\d+/)?.[0] ?? 0)));
@@ -252,6 +256,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       setEditingStory(blank);
       setTagsDraft(blank.tags.join(', '));
       setParagraphsDraft('');
+      setTechnicalDraft('');
       setIsNewStory(true);
     }
     setStoryError('');
@@ -259,7 +264,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
   const handleSaveStory = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!editingStory || storyBusy) return;
+    if (!editingStory || storyBusy || inlineBusy) return;
     const action = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value;
     const publish = action === 'publish';
     if (publish && (!editingStory.title.trim() || !paragraphsDraft.trim())) {
@@ -301,6 +306,9 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       pullQuote: editingStory.pullQuote.trim(),
       tags: tags.length ? tags : ['field-note'],
       paragraphs,
+      bodyMarkdown: paragraphsDraft.trim(),
+      technicalMarkdown: technicalDraft.trim() || undefined,
+      actionLinks: (editingStory.actionLinks ?? []).filter(l=>l.label.trim()&&l.url.trim()),
       fieldNotes: cleanNotes,
       readTime:
         editingStory.readTime.trim() || `${Math.max(2, Math.ceil(wordCount / 160))} min read`,
@@ -698,18 +706,15 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                   className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
                 />
               </div>
-              <div>
-                <label htmlFor="story-body" className="block text-xs text-[#9E9482] mb-1">
-                  Story · {paragraphsDraft.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} words
-                </label>
-                <textarea
-                  id="story-body"
-                  placeholder="Paste or write your story here"
-                  rows={14}
-                  value={paragraphsDraft}
-                  onChange={(e) => setParagraphsDraft(e.target.value)}
-                  className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
-                />
+              <StoryBodyEditor value={paragraphsDraft} onChange={setParagraphsDraft} adminKey={publishingKey} label="Story" onBusy={setInlineBusy}/>
+              <details className="rounded-md border border-[#262B36] p-3" open={technicalDraft ? true : undefined}>
+                <summary className="cursor-pointer font-medium text-sm">Technical &amp; Developer Notes (optional)</summary>
+                <div className="mt-4"><StoryBodyEditor value={technicalDraft} onChange={setTechnicalDraft} adminKey={publishingKey} label="Technical instructions" optional onBusy={setInlineBusy}/></div>
+              </details>
+              <div className="space-y-2 border border-[#262B36] rounded-md p-3">
+                <div className="flex flex-wrap justify-between gap-2"><label className="text-sm">Prominent links (optional)</label><button type="button" className="text-xs text-[#C4A35A]" disabled={(editingStory.actionLinks??[]).length>=12} onClick={()=>setEditingStory({...editingStory,actionLinks:[...(editingStory.actionLinks??[]),{label:'',url:''}]})}>+ Add link</button></div>
+                <p className="text-xs text-[#9E9482]">Examples: Try the tool, View source, Visit the resort, Download guide.</p>
+                {(editingStory.actionLinks??[]).map((link,i)=><div key={i} className="flex flex-wrap gap-2"><input aria-label="Link label" placeholder="Try the tool" value={link.label} className="min-w-0 flex-1 rounded border border-[#262B36] bg-[#080808] p-2 text-sm" onChange={e=>setEditingStory({...editingStory,actionLinks:editingStory.actionLinks!.map((l,j)=>j===i?{...l,label:e.target.value}:l)})}/><input aria-label="Link URL" placeholder="https://..." value={link.url} className="min-w-0 flex-[2] rounded border border-[#262B36] bg-[#080808] p-2 text-sm" onChange={e=>setEditingStory({...editingStory,actionLinks:editingStory.actionLinks!.map((l,j)=>j===i?{...l,url:e.target.value}:l)})}/><button type="button" aria-label="Remove link" onClick={()=>setEditingStory({...editingStory,actionLinks:editingStory.actionLinks!.filter((_,j)=>i!==j)})}>×</button></div>)}
               </div>
 
               <div className="space-y-3">
@@ -969,11 +974,11 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                   {publishingKey.trim() ? 'Drafts are saved privately in Neon.' : 'Save draft keeps a copy on this device.'}
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <button type="submit" value="draft" disabled={storyBusy}
+                  <button type="submit" value="draft" disabled={storyBusy || inlineBusy}
                     className="rounded-md border border-[#2D3340] px-4 py-2 text-sm disabled:opacity-50">
                     Save draft
                   </button>
-                  <button type="submit" value="publish" disabled={storyBusy}
+                  <button type="submit" value="publish" disabled={storyBusy || inlineBusy}
                     className="rounded-md bg-[#C4A35A] px-5 py-2 text-sm font-semibold text-[#080808] disabled:opacity-50">
                     {storyBusy ? 'Saving…' : 'Publish'}
                   </button>
