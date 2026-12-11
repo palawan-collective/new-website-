@@ -149,6 +149,53 @@ export const HermesAgentLogo: React.FC<{ className?: string; themeAdaptive?: boo
   );
 };
 
+export const OpenCodeLogo: React.FC<{ className?: string; themeAdaptive?: boolean }> = ({
+  className = 'w-6 h-6',
+  themeAdaptive = false,
+}) => {
+  // OpenCode wordmark (641x115, ~5.6:1) — vendor-supplied theme pair:
+  // light file = dark letterforms for light surfaces; dark file = light
+  // letterforms for dark surfaces. Aspect-matched width swap (like
+  // Inkling) so the wide wordmark fills its slot instead of collapsing
+  // into the square box other logos use. Admin previews (themeAdaptive
+  // false) always show the light art.
+  const HEIGHT_WIDTH: Record<string, string> = { 'h-6': 'w-[134px]', 'h-9': 'w-[201px]', 'h-11': 'w-[245px]', 'h-12': 'w-[267px]' };
+  const heightToken = (className || '').split(/\s+/).find((t) => HEIGHT_WIDTH[t]);
+  const sizing = (className || 'w-6 h-6')
+    .replace(/\bw-\S+/g, heightToken ? HEIGHT_WIDTH[heightToken] : 'w-auto')
+    .trim();
+  if (!themeAdaptive) {
+    return (
+      <img
+        src="/assets/logos/opencode-wordmark-light.svg"
+        alt="OpenCode"
+        referrerPolicy="no-referrer"
+        style={{ aspectRatio: '641 / 115' }}
+        className={`${sizing} max-w-full shrink-0 object-contain`}
+      />
+    );
+  }
+  return (
+    <span
+      style={{ aspectRatio: '641 / 115' }}
+      className={`inline-flex shrink-0 ${sizing} max-w-full`}
+    >
+      <img
+        src="/assets/logos/opencode-wordmark-light.svg"
+        alt=""
+        referrerPolicy="no-referrer"
+        className="h-full w-full object-contain dark:hidden"
+      />
+      <img
+        src="/assets/logos/opencode-wordmark-dark.svg"
+        alt="OpenCode"
+        referrerPolicy="no-referrer"
+        className="hidden h-full w-full object-contain dark:block"
+      />
+    </span>
+  );
+};
+
 export const CoolifyLogo: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
     <path d="M4.364 4.364V0h17.454v4.364zm0 13.09H0V4.365h4.364zm0 0h17.454v4.364H4.364ZM6.545 6.546v-1.7H22.3V2.182H24v4.363zm0 0v10.4h-1.7v-10.4ZM3.882 17.936v1.7h-1.7v-1.7ZM24 24H6.545v-1.7H22.3v-2.664H24Z" />
@@ -236,6 +283,7 @@ export const LOGO_PRESET_OPTIONS: { value: EcosystemLogoPreset; label: string }[
   { value: 'inkling', label: 'Inkling' },
   { value: 'mistral', label: 'Mistral' },
   { value: 'hermes', label: 'Hermes Agent' },
+  { value: 'opencode', label: 'OpenCode' },
   { value: 'coolify', label: 'Coolify Badge' },
   { value: 'cloudflare', label: 'Cloudflare' },
   { value: 'upcloud', label: 'UpCloud' },
@@ -272,6 +320,8 @@ export function renderEcosystemLogo(
       return <MistralLogo className={className} />;
     case 'hermes':
       return <HermesAgentLogo className={className} themeAdaptive={themeAdaptive} />;
+    case 'opencode':
+      return <OpenCodeLogo className={className} themeAdaptive={themeAdaptive} />;
     case 'coolify':
       return <CoolifyLogo className={className} />;
     case 'cloudflare':

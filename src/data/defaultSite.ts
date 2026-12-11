@@ -111,6 +111,13 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     ],
     automations: [
       {
+        id: 'auto-opencode',
+        name: 'OpenCode',
+        description: 'Open-source AI coding agent — the harness behind our builds.',
+        logoPreset: 'opencode',
+        url: 'https://opencode.ai/',
+      },
+      {
         id: 'auto-hermes',
         name: 'Hermes Agent',
         description: 'Orchestrates tasks, coordinates tools and automates business workflows.',

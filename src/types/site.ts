@@ -116,6 +116,7 @@ export type EcosystemLogoPreset =
   | 'inkling'
   | 'mistral'
   | 'hermes'
+  | 'opencode'
   | 'coolify'
   | 'cloudflare'
   | 'upcloud'
