@@ -1,0 +1,141 @@
+# MerQato Digital — merqato.digital
+
+The primary MerQato website: **Field Notes** stories, the tools showcase
+(Bangka Studio, SUSI Books, Free Tools), and a PIN-gated admin backoffice for
+publishing stories, gallery images, and shared site settings.
+
+- Live: https://merqato.digital/
+- Repo: https://github.com/palawan-collective/new-website-
+- Hosting: Vercel (project `merqatodigital/new-website`) behind Cloudflare DNS;
+  database is Neon Postgres.
+
+## Quick start (local)
+
+Prerequisites: Node.js 20+.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000 (dev script binds 0.0.0.0:3000)
+```
+
+If port 3000 is taken on your machine, pick another port explicitly:
+
+```bash
+npx vite --port 3055 --host 127.0.0.1
+```
+
+**Local API caveat:** plain `vite dev` does **not** run the `api/*.ts`
+serverless functions. Without them the frontend falls back to the static story
+list in `src/data/publishedStories.json`. To run the real Neon-backed APIs
+locally, use `npx vercel dev` with real values in `.env.local` (see below).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server (frontend only) |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Type check (`tsc --noEmit`) |
+| `npm run clean` | Remove `dist/` and `server.js` |
+
+## Environment
+
+Server-only variables (never prefix with `VITE_`, never commit real values —
+`.env.local` is gitignored). Copy `.env.example` to `.env.local` and fill in:
+
+| Variable | Required for | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | Stories, gallery, site-config APIs | Neon Postgres connection string, server-only. Without it the APIs return 503 (discovery formats still serve static content). |
+| `STORY_ADMIN_PIN` | Admin backoffice | 4-digit PIN that unlocks publishing in the browser; also accepted as a Bearer token by the write APIs. |
+| `STORY_PUBLISH_TOKEN` | Scripted publishing | Long random token (server requires ≥ 32 chars); alternative Bearer credential for the same write APIs. |
+| `GEMINI_API_KEY`, `APP_URL` | — | Kept from the original AI Studio scaffold in `.env.example`; no handler in `api/` or `src/` reads them today. |
+
+Local values: `npx vercel env pull .env.local --environment production`
+downloads the variable *names* but writes secrets as `[SENSITIVE]`
+placeholders. Replace those with local-only values (e.g. the Neon connection
+string from the Neon console) before running `vercel dev`.
+
+## Stories & admin
+
+Stories are authored in the admin backoffice (PIN-gated) and stored in Neon —
+the database is authoritative; `src/data/publishedStories.json` is only the
+static fallback. Each story has three zones: a reader-facing **Story** body, a
+collapsed **Technical & Developer Notes** section (code blocks get per-block
+Copy buttons on the public page), and **Prominent links** (first row renders as
+the red call-to-action button). Inline images are auto-resized to WebP and
+stored in Neon, served at `/api/stories?media=<id>`; cover images/videos must
+be ≤ 3 MB to publish; pasting a YouTube/Vimeo link on its own line embeds a
+video player.
+
+Full instructions, the master copy-paste prompt for LLMs, and a worked example:
+
+- [`docs/story-workflow.md`](docs/story-workflow.md)
+- [`docs/examples/susi-books-story.md`](docs/examples/susi-books-story.md)
+
+## API endpoints
+
+| Endpoint | Methods | Notes |
+| --- | --- | --- |
+| `/api/stories` | GET, POST | GET: published stories. POST (auth): `draft`, `publish`, `unpublish`, `inline-image` actions. |
+| `/api/stories?drafts=1` | GET (auth) | Server drafts, newest first. |
+| `/api/stories?media=<uuid>` | GET | Serves a stored media file when a published story references it (or when authorized). |
+| `/rss.xml`, `/sitemap.xml`, `/index.md` | GET | Discovery documents generated from published stories (rewrites in `vercel.json`). |
+| `/api/gallery` | GET, POST | Gallery config; writes and `?admin=1` are auth-gated. |
+| `/api/site-config` | GET, POST | Shared site settings; writes are auth-gated. |
+
+Auth for writes: `Authorization: Bearer <STORY_ADMIN_PIN>` or
+`Bearer <STORY_PUBLISH_TOKEN>`.
+
+## Project structure
+
+```
+api/            Vercel serverless handlers (stories, gallery, site-config)
+db/             001_story_publishing.sql — Neon schema for story publishing
+docs/           Story workflow guide + worked SUSI example
+public/         Static assets
+src/
+  components/   AdminBackoffice, StoryBodyEditor, StoryMarkdown, StoryPage,
+                StoryMedia, ToolsSection, and the rest of the UI
+  data/         defaultSite, publishedStories.json (static fallback), media helpers
+  types/        Shared TypeScript types (site config, stories)
+  App.tsx       App shell, routing, theme, config loading
+index.html      Entry HTML
+vercel.json     Build settings, rewrites (/stories/:id, discovery feeds)
+```
+
+## Deployment
+
+Push to `main` → Vercel auto-deploys to production (the custom domain
+`merqato.digital` is pointed at Vercel via Cloudflare DNS). Manual deploys are
+not needed. Verify after a push:
+
+```bash
+npx vercel ls new-website --scope merqatodigital   # newest deployment should be ● Ready
+curl -s -o /dev/null -w "%{http_code}\n" https://merqato.digital/api/stories   # expect 200
+```
+
+## Tech stack
+
+| Layer | Tech |
+| --- | --- |
+| Frontend | React 19.3, Vite 6, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`) |
+| Markdown | `react-markdown` + `remark-gfm` (raw HTML is stripped: `skipHtml`) |
+| Backend | Vercel serverless functions in `api/` (Express-typed handlers) |
+| Database | Neon Postgres via `@neondatabase/serverless` |
+| Icons | `lucide-react` |
+
+Note: `react`/`react-dom` are currently resolved as peers of
+`@vitejs/plugin-react` (installed: 19.3.1) rather than direct dependencies.
+If a fresh install ever fails to resolve React, add them explicitly.
+
+## Integration status
+
+- ✅ Live site, Neon-backed stories/gallery/site-config APIs, PIN-gated admin
+  publishing, discovery feeds (`/rss.xml`, `/sitemap.xml`, `/index.md`).
+- ✅ Story media (inline WebP images, covers, video embeds) served from Neon.
+- ⚠️ Local `vercel dev` needs real `DATABASE_URL` / PIN values —
+  `vercel env pull` only provides `[SENSITIVE]` placeholders.
+- ⚠️ `package-lock.json` is generated locally but not yet tracked in git;
+  commit it when the team agrees to pin installs.
+- ⚠️ No license file in the repo yet.
