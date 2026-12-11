@@ -2,7 +2,7 @@ import { ToolsSection } from './components/ToolsSection';
 import { StoryMedia } from './components/StoryMedia';
 import { SiteFooter } from './components/SiteFooter';
 import { ExploreMerQato } from './components/ExploreMerQato';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
@@ -185,7 +185,81 @@ export default function App() {
     setStoryPreview(active);
   };
 
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>(loadInitialConfig);
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(()=>({...DEFAULT_SITE_CONFIG,stories:loadInitialConfig().stories}));
+  const configRef = useRef(siteConfig);
+  const [configSync,setConfigSync]=useState('Loading shared settings…');
+  const [needsMigration,setNeedsMigration]=useState(false);
+  const serverReady=useRef(false);
+  const adminOpenRef=useRef(false);
+  const dirty=useRef<Partial<SiteConfig>>({});
+  const saveQueue=useRef<Promise<void>>(Promise.resolve());
+  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  const legacy=useRef(loadInitialConfig());
+  const keys=['header','clock','timeline','techStack','gallery','footer'] as const;
+  const publicPatch=(value:SiteConfig)=>({header:value.header,clock:value.clock,timeline:value.timeline,techStack:value.techStack,gallery:{...value.gallery,images:[]},footer:value.footer});
+  const commitConfig=(next:SiteConfig)=>{configRef.current=next;setSiteConfig(next)};
+  const readConfig=async()=>{
+    const response=await fetch('/api/site-config',{cache:'no-store'});
+    if(!response.ok)throw Error('Shared settings unavailable');
+    const data=await response.json();
+    if(!data.config||typeof data.config!=='object')throw Error('Invalid shared settings');
+    return data.config as Partial<SiteConfig>;
+  };
+  const refreshConfig=async()=>{
+    const shared=await readConfig();
+    if(Object.keys(dirty.current).length)return;
+    const hasShared=Object.keys(shared).length>0;
+    const local=legacy.current;
+    const hasLocalChanges=keys.some(k=>JSON.stringify(publicPatch(local)[k])!==JSON.stringify(publicPatch(DEFAULT_SITE_CONFIG)[k]));
+    setNeedsMigration(!hasShared&&hasLocalChanges);
+    commitConfig({...DEFAULT_SITE_CONFIG,...shared,stories:configRef.current.stories});
+    serverReady.current=true;
+    setConfigSync(hasShared?'Shared settings loaded':'Ready to publish settings');
+  };
+  useEffect(()=>{
+    let active=true;
+    const load=()=>{if(active&&!Object.keys(dirty.current).length)void refreshConfig().catch(()=>{if(active)setConfigSync('Shared settings unavailable — retry by refreshing')})};
+    load();
+    const focus=()=>{if(document.visibilityState==='visible'&&!adminOpenRef.current)load()};
+    window.addEventListener('focus',focus);
+    document.addEventListener('visibilitychange',focus);
+    const interval=setInterval(focus,30000);
+    return()=>{active=false;window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);clearInterval(interval)};
+  },[]);
+  const flushConfig=(pin:string):Promise<void>=>{
+    clearTimeout(timer.current);
+    const job=saveQueue.current.catch(()=>{}).then(async()=>{
+      const patch=dirty.current;
+      if(!Object.keys(patch).length)return;
+      if(!serverReady.current)throw Error('Shared settings not loaded. Refresh before saving.');
+      dirty.current={};
+      setConfigSync('Saving to Neon…');
+      try{
+        const res=await fetch('/api/site-config',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+pin},body:JSON.stringify({config:patch})});
+        if(!res.ok){const d=await res.json().catch(()=>({}));throw Error(d.error||'Save failed')}
+        setConfigSync(Object.keys(dirty.current).length?'Unsaved changes':'Saved for all devices');
+      }catch(e){dirty.current={...patch,...dirty.current};setConfigSync(e instanceof Error?e.message:'Save failed');throw e}
+    });
+    saveQueue.current=job;
+    return job;
+  };
+  const updateSharedConfig=(next:SiteConfig,pin:string,immediate=false)=>{
+    const before=publicPatch(configRef.current),after=publicPatch(next);
+    for(const key of keys)if(JSON.stringify(before[key])!==JSON.stringify(after[key]))Object.assign(dirty.current,{[key]:after[key]});
+    commitConfig(next);
+    if(!Object.keys(dirty.current).length)return Promise.resolve();
+    setConfigSync('Unsaved changes');
+    clearTimeout(timer.current);
+    if(immediate)return flushConfig(pin);
+    timer.current=setTimeout(()=>{void flushConfig(pin).catch(()=>{})},650);
+    return Promise.resolve();
+  };
+  const migrateDeviceSettings=async(pin:string)=>{
+    Object.assign(dirty.current,publicPatch(legacy.current));
+    await flushConfig(pin);
+    setNeedsMigration(false);
+    await refreshConfig();
+  };
   const [theme, setTheme] = useState<'dark' | 'light'>(loadInitialTheme);
   const [activeCategory, setActiveCategory] = useState<StoryCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -194,6 +268,7 @@ export default function App() {
   const [contactOpen, setContactOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  adminOpenRef.current=adminOpen;
 
   useEffect(() => {
     const isDark = theme === 'dark';
@@ -207,14 +282,6 @@ export default function App() {
       // Ignore storage errors
     }
   }, [theme]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(SITE_CONFIG_STORAGE_KEY, JSON.stringify(siteConfig));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [siteConfig]);
 
   const [liveStories, setLiveStories] = useState<SiteConfig['stories'] | null>(null);
   const [storyLoadSettled, setStoryLoadSettled] = useState(false);
@@ -886,12 +953,15 @@ export default function App() {
         open={adminOpen}
         config={siteConfig}
         liveStories={liveStories ?? DEFAULT_SITE_CONFIG.stories}
-        onUpdateConfig={setSiteConfig}
+        onUpdateConfig={updateSharedConfig}
+        configSync={configSync}
+        needsMigration={needsMigration}
+        onMigrateConfig={migrateDeviceSettings}
+        onFlushConfig={flushConfig}
         onServerStoriesChanged={refreshStories}
         onSaveStories={(stories) => {
-          const next = { ...siteConfig, stories };
-          localStorage.setItem(SITE_CONFIG_STORAGE_KEY, JSON.stringify(next));
-          setSiteConfig(next);
+          const next = { ...configRef.current, stories };
+          commitConfig(next);
         }}
         onPreviewStories={() => {
           previewStories(true);
