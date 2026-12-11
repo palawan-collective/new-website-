@@ -278,7 +278,11 @@ Tags: ${story.tags.join(', ')}
 
 > ${story.pullQuote}
 
-${story.paragraphs.join('\n\n')}
+${(story.actionLinks ?? []).map(l=>`[${l.label}](${l.url})`).join(' · ')}
+
+${story.bodyMarkdown ?? story.paragraphs.join('\n\n')}
+
+${story.technicalMarkdown ? '## Technical & Developer Notes\n\n'+story.technicalMarkdown : ''}
 
 ## Field Notes
 ${notes}
