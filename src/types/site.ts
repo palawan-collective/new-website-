@@ -75,7 +75,7 @@ export interface HeaderConfig {
   contactEmail: string;
 }
 
-export type SocialPlatform = 'linkedin' | 'forgejo' | 'x';
+export type SocialPlatform = 'linkedin' | 'github' | 'forgejo' | 'x';
 
 export interface SocialLinkItem {
   id: string;
@@ -122,6 +122,7 @@ export type EcosystemLogoPreset =
   | 'upcloud'
   | 'postgresql'
   | 'redis'
+  | 'github'
   | 'forgejo'
   | 'vercel'
   | 'ollama'
@@ -136,8 +137,6 @@ export interface AiPlatformEntry {
   customImage?: string;
   /** Optional vendor website — the logo/name link here (opens in a new tab). */
   url?: string;
-  /** Where this runs, shown in the stack table's environment column. */
-  environment?: string;
   /** Shown on the site unless explicitly false (legacy configs default to shown). */
   enabled?: boolean;
 }
@@ -150,8 +149,6 @@ export interface AutomationAgentEntry {
   customImage?: string;
   /** Optional vendor website — the logo/name link here (opens in a new tab). */
   url?: string;
-  /** Where this runs, shown in the stack table's environment column. */
-  environment?: string;
   /** Shown on the site unless explicitly false (legacy configs default to shown). */
   enabled?: boolean;
 }
@@ -164,18 +161,7 @@ export interface InfraSystemEntry {
   customImage?: string;
   /** Optional vendor website — the logo/name link here (opens in a new tab). */
   url?: string;
-  /** Where this runs, shown in the stack table's environment column. */
-  environment?: string;
   /** Shown on the site unless explicitly false (legacy configs default to shown). */
-  enabled?: boolean;
-}
-
-export interface CodeTreeEntry {
-  id: string;
-  name: string;
-  purpose: string;
-  location: string;
-  /** Shown on the site unless explicitly false. */
   enabled?: boolean;
 }
 
@@ -187,8 +173,6 @@ export interface TechStackConfig {
   aiPlatforms: AiPlatformEntry[];
   automations: AutomationAgentEntry[];
   infrastructure: InfraSystemEntry[];
-  /** Repository / project inventory rendered under the stack table. */
-  codeTree?: CodeTreeEntry[];
 }
 
 export interface GalleryImage {

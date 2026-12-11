@@ -1,5 +1,6 @@
 import { StoryMarkdown, StoryDeveloperNotes, StoryActionLinks } from './StoryMarkdown';
 import { StoryMedia } from './StoryMedia';
+import { SusiArchitecture } from './SusiArchitecture';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Copy, Moon, Sun } from 'lucide-react';
 import { storyToMarkdown } from '../data/defaultSite';
@@ -132,6 +133,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
           <div className="max-w-[72ch] min-w-0">
             <StoryMarkdown text={story.bodyMarkdown ?? story.paragraphs.join('\n\n')} paperMode={paperMode}/>
           </div>
+          {story.id === 'merqato-digital-island-hospitality' && <SusiArchitecture paperMode={paperMode} />}
           <StoryDeveloperNotes text={story.technicalMarkdown ?? ''} paperMode={paperMode}/>
           
           {/* Pull Quote with clean top/bottom hairline rules */}
