@@ -289,6 +289,10 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       setStoryError('Close and reopen admin to unlock publishing.');
       return;
     }
+    if (publish && mediaFile && mediaFile.size > 3_000_000) {
+      setStoryError('This cover file is larger than 3 MB, so it cannot publish yet. Choose a smaller image or a short video up to 3 MB, or remove the cover. You can still save a draft on this device.');
+      return;
+    }
     setStoryError('');
 
     const paragraphs = paragraphsDraft
@@ -720,10 +724,10 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                   className="w-full rounded-md border border-[#262B36] bg-[#080808] px-3 py-2 text-sm text-[#E8DFC8]"
                 />
               </div>
-              <StoryBodyEditor value={paragraphsDraft} onChange={setParagraphsDraft} adminKey={publishingKey} label="Story" onBusy={setInlineBusy}/>
+              <StoryBodyEditor value={paragraphsDraft} onChange={setParagraphsDraft} adminKey={publishingKey} label="Story" onBusy={setInlineBusy} hint="For everyday readers: story, headings, screenshots, comparison tables, and video links. Keep commands and settings in Technical notes below."/>
               <details className="rounded-md border border-[#262B36] p-3" open={technicalDraft ? true : undefined}>
                 <summary className="cursor-pointer font-medium text-sm">Technical &amp; Developer Notes (optional)</summary>
-                <div className="mt-4"><StoryBodyEditor value={technicalDraft} onChange={setTechnicalDraft} adminKey={publishingKey} label="Technical instructions" optional onBusy={setInlineBusy}/></div>
+                <div className="mt-4"><StoryBodyEditor value={technicalDraft} onChange={setTechnicalDraft} adminKey={publishingKey} label="Technical instructions" optional onBusy={setInlineBusy} hint="For techy readers: put each command in its own code block — it gets a Copy button on the public page. Use a table for settings/variables. Placeholder values only, never real passwords or keys."/></div>
               </details>
               <div className="space-y-2 border border-[#262B36] rounded-md p-3">
                 <div className="flex flex-wrap justify-between gap-2"><label className="text-sm">Prominent links (optional)</label><button type="button" className="text-xs text-[#C4A35A]" disabled={(editingStory.actionLinks??[]).length>=12} onClick={()=>setEditingStory({...editingStory,actionLinks:[...(editingStory.actionLinks??[]),{label:'',url:''}]})}>+ Add link</button></div>
@@ -733,6 +737,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
               <div className="space-y-3">
                 <label className="block text-sm">Cover image or video (optional)
+                  <span className="block text-xs text-[#9E9482] mt-1">Short video (MP4/WebM) or image. Publishing allows up to 3 MB — larger files can save as a device-only draft but will not publish.</span>
                   <input type="file" accept={Object.keys(STORY_MEDIA_TYPES).join(',')} className="mt-2 block max-w-full text-sm"
                     onChange={event => {
                       const file = event.currentTarget.files?.[0];
