@@ -1,7 +1,7 @@
 import { ToolsSection } from './components/ToolsSection';
 import { StoryMedia } from './components/StoryMedia';
 import { SiteFooter } from './components/SiteFooter';
-import { ExploreMerQato } from './components/ExploreMerQato';
+import { IcmFilesSection } from './components/IcmFilesSection';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -22,7 +22,6 @@ import { BrandMark, GoldenArcBackdrop } from './components/BrandMark';
 import { StoryPage } from './components/StoryPage';
 import { readServerStories } from './data/storyBackend';
 import { storyCovers, storyPath } from './data/storyCovers';
-import { SovereignMotionDiagram } from './components/SovereignMotionDiagram';
 import { TechStackSection } from './components/TechStackSection';
 import { GallerySection } from './components/GallerySection';
 import { ContactModal, RssModal } from './components/UtilitiesModal';
@@ -522,11 +521,7 @@ export default function App() {
               </figure>
             </div>
 
-            <div className="mt-10 sm:mt-12 mx-auto w-full max-w-4xl">
-              <SovereignMotionDiagram />
-            </div>
-
-            <ExploreMerQato />
+            <IcmFilesSection />
 
             <ToolsSection />
 
@@ -538,7 +533,7 @@ export default function App() {
                 </h2>
                 <div className="mt-5 max-w-[62ch] space-y-4 text-base leading-relaxed text-[#3B362F] sm:text-[17px] dark:text-[#C8BEA8]">
                   <p>For years, I organized my work with drop-down folders so I could find what I needed and get on with my day. I still want that same feeling now, even when there’s a lot more going on.</p>
-                  <p>That’s what we’re building at MerQato Digital. We use ICM files to give our automations clear instructions, the records they need, and rules for when to ask us. The routine work happens in the background. I can check what ran and what needs my attention, then get back to my day.</p>
+                  <p>That’s what we’re building at MerQato Digital. We use ICM files to give our agents clear instructions, the records they need, and rules for when to ask us. The routine work happens in the background. I can check what ran and what needs my attention, then get back to my day.</p>
                   <p>We’re building this for people and small teams anywhere who want more of their time back.</p>
                 </div>
               </div>

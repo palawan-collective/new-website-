@@ -36,7 +36,7 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
               <a className="field-cta" data-action="draft-workflow-inquiry" href={`mailto:${email}?subject=${subject}&body=${body}`}>
                 <span>Discuss a workflow</span><ArrowRight aria-hidden="true" className="h-4 w-4" />
               </a>
-              <a className={`inline-flex min-h-11 items-center text-sm ${textLink}`} href="#icm">See an example: How ICM works</a>
+              <a className={`inline-flex min-h-11 items-center text-sm ${textLink}`} href="#icm">What are ICM files?</a>
             </div>
           </div>
           <img src="/assets/field-notes/closing-notebook.webp" alt="An ink-drawn notebook opens into a coastline, joined by a crimson thread."

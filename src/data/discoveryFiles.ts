@@ -35,7 +35,7 @@ export function discoveryFiles(entries = stories): Record<string, string> {
   ].join('\n\n');
   const urls = [`${origin}/`, ...entries.map(story => origin + storyPath(story.id))];
   return {
-    'llms.txt': `# MerQato Digital\n\n> ${intro}\n\n## Start with the ICM context\n\n- [Website](${origin}/)\n- [How ICM works](${origin}/#icm)\n${resources.split('\n').slice(1).join('\n')}\n`,
+    'llms.txt': `# MerQato Digital\n\n> ${intro}\n\n## Start with the ICM context\n\n- [Website](${origin}/)\n- [What are ICM files?](${origin}/#icm)\n${resources.split('\n').slice(1).join('\n')}\n`,
     'index.md': `# MerQato Digital — ICM context\n\n${intro}\n\n${fit}\n\n${instructions}\n\n${inquiry}\n\n## Field Notes\n\n${episodes}\n\n## Resources\n\n${resources}\n`,
     'rss.xml': generateRssXml(entries, origin),
     'mcp.json': JSON.stringify({
