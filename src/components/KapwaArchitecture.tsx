@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, Bot, Database, Folder, FolderOpen, GitBranch, Layers, MessagesSquare, Server, ShieldCheck, Volume2 } from 'lucide-react';
+import { ArrowDown, Database, Folder, FolderOpen, GitBranch, Layers, MessagesSquare, Server, ShieldCheck, Volume2 } from 'lucide-react';
 
 /**
  * KAPWA OS — visual code tree & tech stack.
@@ -64,18 +64,19 @@ const OPTIONAL: Layer[] = [
 const TREE: Array<[string, string]> = [
   ['kapwa-hospitality-os/', ''],
   ['├── src/', 'The resort screens (Vite + React 18)'],
-  ['│   ├── pages/', '25 screens: Admin, Reception, Guest Portal,'],
-  ['│   │              Kitchen, Bar, Housekeeper, Maintenance,', ''],
-  ['│   │              Resort Operator, employee & service pages', ''],
+  ['│   ├── pages/', '25 screens — Admin, Reception, Guest Portal, Kitchen, Bar, Housekeeper, Maintenance, Resort Operator, employee & service pages'],
   ['│   ├── components/', 'Reusable pieces by job'],
-  ['│   │   ├── admin/', 'Dashboards, reports, settings (48 files)'],
+  ['│   │   ├── admin/', 'Dashboards, reports, settings'],
   ['│   │   ├── reception/', 'Front desk calendar & reservations'],
   ['│   │   ├── rooms/', 'Room billing, checkouts, payments'],
   ['│   │   ├── service/', 'F&B boards, cashier, tours, waitstaff'],
   ['│   │   ├── guest/', 'Guest portal & TALA chat pieces'],
   ['│   │   ├── staff/', 'Shared staff home screens'],
   ['│   │   ├── employee/', 'Employee portal pieces'],
-  ['│   │   ├── cashier/ · housekeeping/ · integration/ · luxury/', ''],
+  ['│   │   ├── cashier/', 'Cashier pieces'],
+  ['│   │   ├── housekeeping/', 'Housekeeping pieces'],
+  ['│   │   ├── integration/', 'Integration readiness dashboard'],
+  ['│   │   ├── luxury/', 'Premium presentation pieces'],
   ['│   │   └── ui/', 'shadcn/ui primitives (Radix)'],
   ['│   ├── hooks/', 'Shared helpers (billing, rooms, permissions…)'],
   ['│   ├── lib/', 'Business logic (orders, invoices, Telegram…)'],
@@ -85,10 +86,18 @@ const TREE: Array<[string, string]> = [
   ['├── supabase/', 'Online database + helper functions'],
   ['│   ├── migrations/', '81 dated database change files'],
   ['│   ├── functions/', '24 online helper functions + _shared'],
-  ['│   │   ├── concierge-ai/ · guest-chat/ · guest-whatsapp/', 'TALA channels'],
-  ['│   │   ├── resort-operator/ · resort-agent-loop/', 'Operator agent backend'],
-  ['│   │   ├── employee-auth/ · scan-receipt/', 'Sign-in · receipt scanning'],
-  ['│   │   └── telegram-webhook/ · send-telegram/', 'Telegram messages'],
+  ['│   │   ├── concierge-ai/', 'TALA guest concierge (AI)'],
+  ['│   │   ├── guest-chat/', 'Guest chat'],
+  ['│   │   ├── guest-whatsapp/', 'Guest WhatsApp'],
+  ['│   │   ├── guest-requests-api/', 'Guest requests'],
+  ['│   │   ├── resort-operator/', 'Operator agent backend'],
+  ['│   │   ├── resort-agent-loop/', 'Operator background loop'],
+  ['│   │   ├── resort-operator-execute/', 'Operator actions'],
+  ['│   │   ├── employee-auth/', 'Employee sign-in'],
+  ['│   │   ├── scan-receipt/', 'Receipt scanning'],
+  ['│   │   ├── telegram-webhook/', 'Telegram incoming messages'],
+  ['│   │   ├── send-telegram/', 'Telegram outgoing messages'],
+  ['│   │   └── + 13 more', 'admin-summary · configure-telegram-webhook · forecast-7day · frontdesk-today · guest-search · housekeeping · integration-webhook · ops-coordinator · orders-today · process-webhook-queue · reservations-ai · today-ops · tours-today'],
   ['│   ├── ALL_MIGRATIONS_COMBINED.sql', 'All migrations in one file'],
   ['│   ├── ALL_MIGRATIONS_COMBINED.guarded.sql', 'Safety-checked combined file (Dec 11)'],
   ['│   └── config.toml', ''],
@@ -174,15 +183,13 @@ export const KapwaArchitecture: React.FC<{ paperMode?: boolean }> = ({ paperMode
           <span className="font-mono">kapwa-hospitality-os</span>
           <span className={faint}>— repository structure</span>
         </div>
-        <div className="overflow-x-auto">
-          <pre className="p-4 font-mono text-[11px] sm:text-xs leading-[1.7]" aria-label="Repository file tree for KAPWA OS">
-            {TREE.map(([path, note]) => (
-              <div key={path} className="whitespace-pre">
-                <span>{note ? path.padEnd(52) : path}</span>
-                {note ? <span className={faint}>{note}</span> : null}
-              </div>
-            ))}
-          </pre>
+        <div className="px-4 py-4 font-mono text-[11px] sm:text-xs leading-[1.8]" role="group" aria-label="Repository file tree for KAPWA OS">
+          {TREE.map(([path, note]) => (
+            <div key={path} className="grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-x-6">
+              <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{path}</span>
+              {note ? <span className={`min-w-0 pl-7 sm:pl-0 ${faint}`}>{note}</span> : null}
+            </div>
+          ))}
         </div>
         <div className={`flex items-center gap-4 border-t px-4 py-2.5 text-[11px] ${paperMode ? 'border-[#161513]/15' : 'border-[#E8DFC8]/15'} ${faint}`}>
           <span className="inline-flex items-center gap-1.5"><Folder size={12} aria-hidden="true" /> folder</span>
