@@ -53,6 +53,9 @@ function validate(story: StoryEntry, publishing: boolean) {
     ['Now', 'Platform', 'Field Build'].includes(story.era) &&
     [story.tags, story.paragraphs].every(value => Array.isArray(value) && value.every(item => typeof item === 'string')) &&
     Array.isArray(story.fieldNotes) && story.fieldNotes.every(item => item && typeof item.label === 'string' && typeof item.detail === 'string') &&
+    (story.bodyMarkdown === undefined || typeof story.bodyMarkdown === 'string') &&
+    (story.technicalMarkdown === undefined || typeof story.technicalMarkdown === 'string') &&
+    (story.actionLinks === undefined || (Array.isArray(story.actionLinks) && story.actionLinks.length <= 12 && story.actionLinks.every(l => l && typeof l.label === 'string' && typeof l.url === 'string' && /^https?:\/\/[^\s]+$/i.test(l.url)))) &&
     validMedia(story.media) &&
     (!publishing || Boolean(story.title.trim() && story.summary.trim() && story.paragraphs.some(p => p.trim())));
 }
@@ -84,9 +87,11 @@ export default async function handler(req: Request, res: Response) {
         const url = `/api/stories?media=${media}`;
         const [file] = await sql`
           SELECT mime_type, encode(content, 'base64') AS bytes FROM public.site_story_media
-          WHERE id = ${media} AND EXISTS (
+          WHERE id = ${media} AND (${authorized(req)} OR EXISTS (
             SELECT 1 FROM public.site_stories WHERE published #>> '{media,source,url}' = ${url}
-          )`;
+              OR strpos(COALESCE(published->>'bodyMarkdown',''), ${url} || ')') > 0
+              OR strpos(COALESCE(published->>'technicalMarkdown',''), ${url} || ')') > 0
+          ))`;
         if (!file) return res.status(404).end();
         res.setHeader('Content-Type', file.mime_type);
         return res.status(200).send(Buffer.from(file.bytes, 'base64'));
@@ -99,8 +104,18 @@ export default async function handler(req: Request, res: Response) {
     }
 
     const { action, story, upload } = req.body ?? {};
+    if (action === 'inline-image') {
+      const bytes=upload?.bytes;
+      const mime=upload?.mime;
+      if(typeof bytes!=='string'||bytes.length>3600000||!/^[A-Za-z0-9+/]+={0,2}$/.test(bytes)||mime!=='image/webp')return res.status(400).json({error:'Invalid optimized image'});
+      const binary=Buffer.from(bytes,'base64');
+      if(binary.length<12||binary.toString('ascii',0,4)!=='RIFF'||binary.toString('ascii',8,12)!=='WEBP')return res.status(400).json({error:'Invalid WebP image'});
+      const key=randomUUID();
+      await sql`INSERT INTO public.site_story_media(id,mime_type,content) VALUES(${key},${mime},decode(${bytes},'base64'))`;
+      return res.status(200).json({url:'/api/stories?media='+key});
+    }
     if (!['draft', 'publish', 'unpublish'].includes(action) || !validate(story, action === 'publish') ||
-        Buffer.byteLength(JSON.stringify(story)) > 250_000) {
+        Buffer.byteLength(JSON.stringify(story)) > 1_500_000) {
       return res.status(400).json({ error: 'Check the story title, summary, content, and media.' });
     }
     const draft = { ...story, visible: action === 'unpublish' ? false : story.visible };
