@@ -364,5 +364,74 @@
         "detail": "Physical redundancy in power systems directly inspired our offline-first software design."
       }
     ]
+  },
+  {
+    "id": "bangka-studio-free-creative-editors",
+    "era": "Platform",
+    "tags": [
+      "creative-tools",
+      "open-source",
+      "local-first"
+    ],
+    "media": {
+      "alt": "Bangka Studio's three editors: Binturong the binturong, Tandikan the bird, and Pawikan the sea turtle",
+      "kind": "image",
+      "source": {
+        "url": "/api/stories?media=f3345d36-284b-48cf-9c29-ba114cbbd206",
+        "kind": "url"
+      }
+    },
+    "title": "Free photo, vector and PDF editors that keep your files on your own machine",
+    "isoDate": "2026-12-11",
+    "summary": "Bangka Studio puts three creative editors in your browser. Drop a file in, edit it, download it — no account, and nothing uploaded to us.",
+    "visible": true,
+    "category": "merqato-platform",
+    "location": "Palawan, Philippines",
+    "readTime": "5 min read",
+    "dateLabel": "December 2026",
+    "pullQuote": "Files stay in your browser. No account needed.",
+    "fieldNotes": [
+      {
+        "label": "Three editors",
+        "detail": "Binturong for images · Tandikan for vectors · Pawikan for PDFs."
+      },
+      {
+        "label": "Local first",
+        "detail": "Editing runs in your browser; your files are not uploaded to be edited."
+      },
+      {
+        "label": "Open engines",
+        "detail": "PhotoCraft, VectorCraft and PdfCraft — open-source Rust/WebAssembly editors, licences preserved."
+      }
+    ],
+    "paragraphs": [
+      "Most small creative jobs are small. A poster needs one photo fixed. A logo needs a clean vector version. A proposal PDF needs two pages turned around before it goes to a client. But the big tools usually want the same things first: an account, an upload, and often a subscription.",
+      "Bangka Studio takes the other road. It is one quiet page with three free editors, named after Palawan animals, built for exactly those everyday jobs — and your files never leave your browser to be edited.",
+      "![The Bangka Studio home page: Binturong for images, Tandikan for vectors, Pawikan for PDFs — no account needed](/api/stories?media=afbc0ee0-fb5a-4cdc-8352-32d253d5d2dd)",
+      "## Three editors, one for each everyday job",
+      "| Editor | Its job | You put in | You get out |\n| --- | --- | --- | --- |\n| Binturong | Photos and campaign graphics | JPG or PNG | Edited PNG |\n| Tandikan | Logos, icons and brand art | SVG | SVG |\n| Pawikan | Documents and proposals | PDF | PDF |",
+      "- **Binturong (image)** — layer-based photo editing, masking and retouching for campaigns and everyday fixes.\n- **Tandikan (vector)** — precision illustration, brand assets and typography that scale cleanly at any size.\n- **Pawikan (documents)** — read, edit, organise and export client documents and proposals.",
+      "![The three Bangka Studio editors: Binturong the binturong, Tandikan the bird, and Pawikan the sea turtle](/api/stories?media=50c3004c-70b0-4065-931f-e837597d1c59)",
+      "## Your files stay on your machine",
+      "Drop a file in, edit it with the menus, download the result. There is no upload queue, no account to lose, and no server holding a copy of your client's draft. On slow café wifi, once the editor has loaded, the work itself doesn't care about the connection.",
+      "## Free — and honest about it",
+      "Bangka Studio is free to use. It is built on open-source editors (PhotoCraft, VectorCraft and PdfCraft), and we say so on the page with their licences intact. It is not a replacement for the big professional suites — it is the smaller, faster answer to the jobs small teams do every week.",
+      "Open it, drop a file in, and make something remarkable."
+    ],
+    "actionLinks": [
+      {
+        "url": "https://studio.palawancollective.com/",
+        "label": "Open Bangka Studio — Free"
+      },
+      {
+        "url": "https://github.com/palawan-collective/Bangka-Studio",
+        "label": "Source code — Bangka-Studio"
+      }
+    ],
+    "issueNumber": "N° 09",
+    "bodyMarkdown": "Most small creative jobs are small. A poster needs one photo fixed. A logo needs a clean vector version. A proposal PDF needs two pages turned around before it goes to a client. But the big tools usually want the same things first: an account, an upload, and often a subscription.\n\nBangka Studio takes the other road. It is one quiet page with three free editors, named after Palawan animals, built for exactly those everyday jobs — and your files never leave your browser to be edited.\n\n![The Bangka Studio home page: Binturong for images, Tandikan for vectors, Pawikan for PDFs — no account needed](/api/stories?media=afbc0ee0-fb5a-4cdc-8352-32d253d5d2dd)\n\n## Three editors, one for each everyday job\n\n| Editor | Its job | You put in | You get out |\n| --- | --- | --- | --- |\n| Binturong | Photos and campaign graphics | JPG or PNG | Edited PNG |\n| Tandikan | Logos, icons and brand art | SVG | SVG |\n| Pawikan | Documents and proposals | PDF | PDF |\n\n- **Binturong (image)** — layer-based photo editing, masking and retouching for campaigns and everyday fixes.\n- **Tandikan (vector)** — precision illustration, brand assets and typography that scale cleanly at any size.\n- **Pawikan (documents)** — read, edit, organise and export client documents and proposals.\n\n![The three Bangka Studio editors: Binturong the binturong, Tandikan the bird, and Pawikan the sea turtle](/api/stories?media=50c3004c-70b0-4065-931f-e837597d1c59)\n\n## Your files stay on your machine\n\nDrop a file in, edit it with the menus, download the result. There is no upload queue, no account to lose, and no server holding a copy of your client's draft. On slow café wifi, once the editor has loaded, the work itself doesn't care about the connection.\n\n## Free — and honest about it\n\nBangka Studio is free to use. It is built on open-source editors (PhotoCraft, VectorCraft and PdfCraft), and we say so on the page with their licences intact. It is not a replacement for the big professional suites — it is the smaller, faster answer to the jobs small teams do every week.\n\nOpen it, drop a file in, and make something remarkable.",
+    "illustration": "laptop-route",
+    "highlightWord": "your own machine",
+    "technicalMarkdown": "## The three editors\n\n| Bangka name | Job | Upstream engine | Output |\n| --- | --- | --- | --- |\n| Binturong | Image editing | [PhotoCraft](https://github.com/storytold/photocraft) | PNG |\n| Tandikan | Vector design | [VectorCraft](https://github.com/storytold/vectorcraft) | SVG |\n| Pawikan | PDF editing | [PdfCraft](https://github.com/storytold/pdfcraft) | PDF |\n\nAll three engines are Rust compiled to WebAssembly, so they run inside the browser tab — nothing is uploaded to be edited.\n\n## Run it locally on Windows\n\n```bat\ngit clone https://github.com/palawan-collective/Bangka-Studio.git\ncd Bangka-Studio\nSTART-STUDIO.bat\n```\n\nLeave the terminal open and visit http://127.0.0.1:8780, then choose **Open editor**. The launcher downloads the official upstream WebAssembly builds into `editors/` on your own machine — the wrappers alone are not the editors. If a download is unavailable, the launcher says so and points you to the official native installers.\n\n## How the hosted page works\n\nThe page at https://studio.palawancollective.com/ is a launcher: it checks each editor and loads it in your browser. Files are processed on your device, which is why the page can honestly say no account is needed. Remote editor links only work once each browser editor is actually installed and served at a valid public URL — check the editor status lights on the home page before promising a client the hosted version.\n\n## Licensing\n\nUpstream code is MIT or Apache-2.0 (check each project). Upstream trademarks and brand art may carry separate restrictions, so preserve the required notices and don't present the upstream interfaces as rebranded originals — the studio page credits them openly."
   }
 ]
