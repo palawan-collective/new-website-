@@ -7,6 +7,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   ArrowUpDown,
+  ChevronDown,
+  KeyRound,
   MapPin,
   Menu,
   Moon,
@@ -34,6 +36,13 @@ const LEGACY_V3_STORAGE_KEY = 'merqato_site_config_v3';
 const LEGACY_V2_STORAGE_KEY = 'merqato_site_config_v2';
 const THEME_STORAGE_KEY = 'merqato_theme_mode_v1';
 const PALAWAN_WINDY_EMBED = 'https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=default&metricTemp=default&metricWind=default&zoom=6&overlay=wind&product=ecmwf&level=surface&lat=7.776&lon=122.278&detailLat=9.738&detailLon=118.735&detail=true&pressure=true&message=true';
+/** Owner/agent access rooms, linked from the header. Every destination requires its own sign-in. */
+const ACCESS_LINKS = [
+  { label: 'Workstation', description: 'HQ — projects, services, agent runs', href: 'https://work.merqato.digital' },
+  { label: 'Code — Forgejo', description: 'Private repositories and history', href: 'https://code.merqato.digital' },
+  { label: 'Coolify', description: 'Deploys and servers', href: 'https://coolify.merqato.digital' },
+  { label: 'Social Studio', description: 'Branded graphics studio', href: 'https://social.merqato.digital' },
+] as const;
 /** Default platform ids added after the v2 config format; merged in once on v2 -> v3 migration. */
 const NEW_PLATFORM_IDS = ['ai-medgemma', 'ai-inkling', 'ai-mistral'];
 /** Vendor website URLs by tech-stack entry id, backfilled once on v3 -> v4 migration. */
@@ -267,6 +276,7 @@ export default function App() {
   const [contactOpen, setContactOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
   adminOpenRef.current=adminOpen;
 
   useEffect(() => {
@@ -387,8 +397,40 @@ export default function App() {
             ))}
           </nav>
 
-          {/* Zone 3: Theme Toggle + Primary CTA (+ mobile menu button on < md) */}
+          {/* Zone 3: Access menu + Theme Toggle + Primary CTA (+ mobile menu button on < md) */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <div className="relative" onKeyDown={(e) => { if (e.key === 'Escape') setAccessOpen(false); }}>
+              <button
+                type="button"
+                onClick={() => setAccessOpen((prev) => !prev)}
+                aria-expanded={accessOpen}
+                aria-haspopup="menu"
+                className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-md border border-[#D4CBB8] dark:border-[#222733] bg-[#ECE4D4] dark:bg-[#0D1117] text-[#161513] dark:text-[#E8DFC8] hover:border-[#8A6820] dark:hover:border-[#C4A35A] transition-colors cursor-pointer text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4A35A]"
+                title="Owner access — Workstation, Code, Coolify, Social Studio, Site Admin"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span className="hidden sm:inline">Access</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${accessOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {accessOpen && (
+                <>
+                  <button type="button" aria-label="Close access menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setAccessOpen(false)} />
+                  <div role="menu" aria-label="Access" className="absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-md border border-[#D4CBB8] dark:border-[#222733] bg-[#ECE4D4] dark:bg-[#0D1117] shadow-lg p-1.5">
+                    {ACCESS_LINKS.map((link) => (
+                      <a key={link.href} href={link.href} target="_blank" rel="noreferrer" role="menuitem" onClick={() => setAccessOpen(false)} className="block rounded px-2.5 py-2 hover:bg-[#161513]/5 dark:hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4A35A]">
+                        <span className="block text-sm font-medium text-[#161513] dark:text-[#E8DFC8]">{link.label}</span>
+                        <span className="block text-xs text-[#5A5347] dark:text-[#B8AE99]">{link.description}</span>
+                      </a>
+                    ))}
+                    <button type="button" role="menuitem" onClick={() => { setAccessOpen(false); setAdminOpen(true); }} className="block w-full text-left rounded px-2.5 py-2 hover:bg-[#161513]/5 dark:hover:bg-white/5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4A35A]">
+                      <span className="block text-sm font-medium text-[#161513] dark:text-[#E8DFC8]">Site Admin</span>
+                      <span className="block text-xs text-[#5A5347] dark:text-[#B8AE99]">Stories, header, footer — PIN required</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
@@ -435,6 +477,17 @@ export default function App() {
                 {link.label}
               </a>
             ))}
+            <div className="border-t border-[#DED5C3] dark:border-[#181C24] mt-2 pt-2">
+              <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-[#5A5347] dark:text-[#B8AE99]">Access</p>
+              {ACCESS_LINKS.map((link) => (
+                <a key={link.href} href={link.href} target="_blank" rel="noreferrer" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-2 text-sm text-[#2C2924] dark:text-[#CFC6B2] hover:text-[#161513] dark:hover:text-[#E8DFC8] rounded-md">
+                  {link.label}
+                </a>
+              ))}
+              <button type="button" onClick={() => { setMobileMenuOpen(false); setAdminOpen(true); }} className="block w-full py-2 px-2 text-left text-sm text-[#2C2924] dark:text-[#CFC6B2] hover:text-[#161513] dark:hover:text-[#E8DFC8] rounded-md cursor-pointer">
+                Site Admin
+              </button>
+            </div>
             <button type="button" onClick={() => { setMobileMenuOpen(false); setContactOpen(true); }}
               className="block min-h-11 px-2 text-left text-sm underline min-[380px]:hidden">
               {siteConfig.header.ctaLabel}
