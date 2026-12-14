@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Check,
   Download,
+  Lock,
   Pencil,
   Plus,
   RotateCcw,
@@ -26,6 +27,8 @@ import {
 import { SocialPlatformIcon } from './SocialIcons';
 import { TechStackAdminTab } from './TechStackAdminTab';
 import { GalleryAdminTab } from './GalleryAdminTab';
+import { DailyNoteAdminTab } from './DailyNoteAdminTab';
+import { adminRememberDays, forgetAdminKey, readAdminKey, saveAdminKey } from '../data/adminSession';
 
 interface AdminBackofficeProps {
   open: boolean;
@@ -42,7 +45,7 @@ interface AdminBackofficeProps {
   onServerStoriesChanged: () => Promise<void>;
 }
 
-type AdminTab = 'stories' | 'stack' | 'gallery' | 'header' | 'footer' | 'backup';
+type AdminTab = 'today' | 'stories' | 'stack' | 'gallery' | 'header' | 'footer' | 'backup';
 
 const ILLUSTRATION_OPTIONS: { value: IllustrationKey; label: string }[] = [
   { value: 'sovereign-node', label: 'Sovereign Node & Gears' },
@@ -94,7 +97,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   onSaveStories,
   onServerStoriesChanged,
 }) => {
-  const [activeTab, setActiveTab] = useState<AdminTab>('stories');
+  const [activeTab, setActiveTab] = useState<AdminTab>('today');
   const [editingStory, setEditingStory] = useState<StoryEntry | null>(null);
   const [isNewStory, setIsNewStory] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -114,6 +117,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
   const [pinBusy, setPinBusy] = useState(false);
+  const [rememberDevice, setRememberDevice] = useState(true);
   const unlockAdmin = async (pin: string) => {
     if (!pin.trim()) return;
     setPinBusy(true);
@@ -123,14 +127,20 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       setServerStories(remoteStories);
       setPublishingKey(pin.trim());
       try { await onServerStoriesChanged(); } catch { /* Authenticated server list is already loaded below. */ }
-      try { sessionStorage.setItem('merqato-admin-session-key', pin.trim()); } catch { /* session remains in memory */ }
+      saveAdminKey(pin.trim(), rememberDevice);
       setPinInput('');
     } catch {
       setPinError('Invalid admin PIN or server unavailable.');
-      try { sessionStorage.removeItem('merqato-admin-session-key'); } catch { /* no storage */ }
+      forgetAdminKey();
     } finally {
       setPinBusy(false);
     }
+  };
+  const lockAdmin = () => {
+    forgetAdminKey();
+    setPublishingKey('');
+    setPinInput('');
+    setPinError('');
   };
   useEffect(() => {
     if (!open) return;
@@ -139,8 +149,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
       void readServerStories(publishingKey).then(remote => { if (active) setServerStories(remote); }).catch(() => {});
       return () => { active = false; };
     }
-    let saved = '';
-    try { saved = sessionStorage.getItem('merqato-admin-session-key') ?? ''; } catch { /* no storage */ }
+    const saved = readAdminKey();
     if (saved) void unlockAdmin(saved);
   }, [open, publishingKey]);
   const [publishingSettingsOpen, setPublishingSettingsOpen] = useState(false);
@@ -180,6 +189,10 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
         <label className="block text-sm space-y-2">
           <span>Admin PIN</span>
           <input autoFocus type="password" inputMode="numeric" autoComplete="current-password" value={pinInput} onChange={event => setPinInput(event.target.value)} required className="w-full rounded-md border border-[#2D3340] bg-[#080808] px-3 py-3" />
+        </label>
+        <label className="flex items-start gap-2.5 text-xs text-[#9E9482] cursor-pointer">
+          <input type="checkbox" checked={rememberDevice} onChange={event => setRememberDevice(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#C4A35A] cursor-pointer" />
+          <span>Keep me signed in on this device for {adminRememberDays} days. Use <strong className="font-medium text-[#E8DFC8]">Lock</strong> inside the admin to end it early.</span>
         </label>
         {pinError && <p role="alert" className="text-sm text-[#FF6678]">{pinError}</p>}
         <div className="flex justify-end gap-3">
@@ -515,6 +528,15 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
             )}
             <button
               type="button"
+              onClick={lockAdmin}
+              title="Sign out of the admin on this device"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-[#2D3340] hover:bg-[#161C26] cursor-pointer"
+            >
+              <Lock className="w-4 h-4" />
+              <span>Lock</span>
+            </button>
+            <button
+              type="button"
               onClick={onClose}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-[#2D3340] hover:bg-[#161C26] cursor-pointer"
             >
@@ -528,6 +550,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
         <div className="px-6 pt-3 border-b border-[#222732] bg-[#0A0D12] flex flex-wrap items-center gap-2">
           {(
             [
+              { id: 'today', label: 'Daily Note' },
               { id: 'stories', label: `Stories (${stories.length})` },
               { id: 'stack', label: 'Tech Stack & Logos' },
               { id: 'gallery', label: `Gallery (${config.gallery.images.length})` },
@@ -556,6 +579,11 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
 
         {/* Admin Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {/* TAB 0: DAILY NOTE — short first-person entry shown under the header */}
+          <div className={activeTab === 'today' ? undefined : 'hidden'}>
+            <DailyNoteAdminTab adminKey={publishingKey} onNotify={notify} />
+          </div>
+
           {/* TAB 1: STORIES & TIMELINE */}
           {activeTab === 'stories' && !editingStory && (
             <div className="space-y-6">

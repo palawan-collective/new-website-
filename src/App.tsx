@@ -1,4 +1,5 @@
 import { ToolsSection } from './components/ToolsSection';
+import { DailyNoteBand } from './components/DailyNoteBand';
 import { StoryMedia } from './components/StoryMedia';
 import { SiteFooter } from './components/SiteFooter';
 import { IcmFilesSection } from './components/IcmFilesSection';
@@ -444,7 +445,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setContactOpen(true)}
-              className="hidden min-[380px]:inline-flex px-2 sm:px-4 py-2 text-xs font-medium rounded-md bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-[#080808] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4A35A]"
+              className="hidden min-[420px]:inline-flex px-2 sm:px-4 py-2 text-xs font-medium rounded-md bg-[#161513] text-[#F5F0E6] dark:bg-[#C4A35A] dark:text-[#080808] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4A35A]"
             >
               {siteConfig.header.ctaLabel}
             </button>
@@ -489,7 +490,7 @@ export default function App() {
               </button>
             </div>
             <button type="button" onClick={() => { setMobileMenuOpen(false); setContactOpen(true); }}
-              className="block min-h-11 px-2 text-left text-sm underline min-[380px]:hidden">
+              className="block min-h-11 px-2 text-left text-sm underline min-[420px]:hidden">
               {siteConfig.header.ctaLabel}
             </button>
           </nav>
@@ -497,6 +498,8 @@ export default function App() {
 
         <WorldClockBar config={siteConfig.clock} />
       </header>
+
+      <DailyNoteBand />
 
       <main id="top" className="flex-1">
         {storyPreview && (

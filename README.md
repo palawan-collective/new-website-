@@ -46,15 +46,25 @@ Server-only variables (never prefix with `VITE_`, never commit real values —
 
 | Variable | Required for | Notes |
 | --- | --- | --- |
-| `DATABASE_URL` | Stories, gallery, site-config APIs | Neon Postgres connection string, server-only. Without it the APIs return 503 (discovery formats still serve static content). |
+| `DATABASE_URL` | Stories, daily notes, gallery, site-config APIs | Neon Postgres connection string, server-only. Without it the APIs return 503 (discovery formats still serve static content). |
 | `STORY_ADMIN_PIN` | Admin backoffice | 4-digit PIN that unlocks publishing in the browser; also accepted as a Bearer token by the write APIs. |
 | `STORY_PUBLISH_TOKEN` | Scripted publishing | Long random token (server requires ≥ 32 chars); alternative Bearer credential for the same write APIs. |
-| `GEMINI_API_KEY`, `APP_URL` | — | Kept from the original AI Studio scaffold in `.env.example`; no handler in `api/` or `src/` reads them today. |
 
 Local values: `npx vercel env pull .env.local --environment production`
 downloads the variable *names* but writes secrets as `[SENSITIVE]`
 placeholders. Replace those with local-only values (e.g. the Neon connection
 string from the Neon console) before running `vercel dev`.
+
+## Daily note
+
+A short first-person entry — 3–5 sentences, optional photo, date, time and
+where you are. It renders directly under the site header as a dateline band,
+with the latest note open and earlier days behind a **Previous days** toggle.
+The admin **Daily Note** tab is the fastest way to publish one: write, add a
+photo, publish. One note per calendar day (Asia/Manila); publishing again the
+same day updates it. Notes live in their own tables, so the Field Notes
+timeline, RSS feed and sitemap are unaffected. Photos are resized to WebP in
+the browser before upload.
 
 ## Stories & admin
 
@@ -82,6 +92,7 @@ Full instructions, the master copy-paste prompt for LLMs, and a worked example:
 | `/api/stories?media=<uuid>` | GET | Serves a stored media file when a published story references it (or when authorized). |
 | `/rss.xml`, `/sitemap.xml`, `/index.md` | GET | Discovery documents generated from published stories (rewrites in `vercel.json`). |
 | `/api/gallery` | GET, POST | Gallery config; writes and `?admin=1` are auth-gated. |
+| `/api/today` | GET, POST, DELETE | Daily note: latest entries (`?limit=`), photo bytes (`?media=<uuid>`). Writes are auth-gated. |
 | `/api/site-config` | GET, POST | Shared site settings; writes are auth-gated. |
 
 Auth for writes: `Authorization: Bearer <STORY_ADMIN_PIN>` or
@@ -91,7 +102,7 @@ Auth for writes: `Authorization: Bearer <STORY_ADMIN_PIN>` or
 
 ```
 api/            Vercel serverless handlers (stories, gallery, site-config)
-db/             001_story_publishing.sql — Neon schema for story publishing
+db/             001_story_publishing.sql, 002_daily_notes.sql (Neon schema)
 docs/           Story workflow guide + worked SUSI example
 public/         Static assets
 src/

@@ -1,0 +1,280 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
+import {
+  announceDailyNotesUpdated,
+  deleteDailyNote,
+  optimizeDailyPhoto,
+  publishDailyNote,
+  readDailyNotes,
+  type DailyNote,
+} from '../data/dailyNotes';
+
+interface Props {
+  adminKey: string;
+  onNotify: (message: string) => void;
+}
+
+const LOCATION_STORAGE_KEY = 'merqato-daily-location';
+
+const todayInManila = () =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Manila' }).format(new Date());
+
+const prettyDate = (date: string) =>
+  new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+    .format(new Date(`${date}T12:00:00Z`));
+
+const prettyTime = (iso: string) =>
+  new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
+    .format(new Date(iso));
+
+export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
+  const [notes, setNotes] = useState<DailyNote[]>([]);
+  const [body, setBody] = useState('');
+  const [location, setLocation] = useState(() => {
+    try { return localStorage.getItem(LOCATION_STORAGE_KEY) ?? 'El Nido, Palawan'; } catch { return 'El Nido, Palawan'; }
+  });
+  const [date, setDate] = useState(todayInManila);
+  const [editing, setEditing] = useState<DailyNote | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setNotes(await readDailyNotes(30));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load notes.');
+    }
+  }, []);
+
+  useEffect(() => { if (adminKey) void reload(); }, [adminKey, reload]);
+
+  const resetForm = () => {
+    setEditing(null);
+    setBody('');
+    setDate(todayInManila());
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setRemovePhoto(false);
+    setStatus('');
+    setError('');
+    if (fileInput.current) fileInput.current.value = '';
+  };
+
+  const startEdit = (note: DailyNote) => {
+    setEditing(note);
+    setBody(note.body);
+    setDate(note.date);
+    setLocation(note.location || location);
+    setPhotoFile(null);
+    setPhotoPreview(note.photoUrl);
+    setRemovePhoto(false);
+    setStatus('');
+    setError('');
+    if (fileInput.current) fileInput.current.value = '';
+  };
+
+  const pickPhoto = (file: File | undefined) => {
+    setError('');
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setError('Choose an image file.'); return; }
+    setPhotoFile(file);
+    setRemovePhoto(false);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const clearPhoto = () => {
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setRemovePhoto(Boolean(editing?.photoUrl));
+    if (fileInput.current) fileInput.current.value = '';
+  };
+
+  const publish = async () => {
+    if (!body.trim()) { setError('Write the note first.'); return; }
+    setBusy(true);
+    setError('');
+    setStatus('Saving…');
+    try {
+      const photo = photoFile ? await optimizeDailyPhoto(photoFile) : undefined;
+      await publishDailyNote({ body, location, date, photo, removePhoto }, adminKey);
+      try { localStorage.setItem(LOCATION_STORAGE_KEY, location); } catch { /* optional */ }
+      announceDailyNotesUpdated();
+      await reload();
+      onNotify('Daily note published.');
+      resetForm();
+      setStatus('Published. The homepage band is updated.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not publish the note.');
+      setStatus('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (note: DailyNote) => {
+    if (!window.confirm(`Delete the note from ${prettyDate(note.date)}? This cannot be undone.`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await deleteDailyNote(note.id, adminKey);
+      announceDailyNotesUpdated();
+      if (editing?.id === note.id) resetForm();
+      await reload();
+      onNotify('Daily note deleted.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not delete the note.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const field = 'w-full rounded-md border border-[#2D3340] bg-[#080808] px-3 py-2.5 text-sm text-[#E8DFC8] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#C4A35A]/60';
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="font-display text-xl font-semibold text-[#E8DFC8]">Daily note</h3>
+          <p className="mt-1 text-sm text-[#9E9482]">
+            Three to five sentences, written in the first person. Shows directly under the header.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={resetForm}
+          className="rounded-md border border-[#2D3340] px-3 py-2 text-xs font-medium text-[#E8DFC8] hover:border-[#C4A35A] cursor-pointer"
+        >
+          New entry
+        </button>
+      </div>
+
+      <div className="space-y-4 rounded-lg border border-[#262B36] bg-[#0D1117] p-4 sm:p-5">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <label className="block text-xs font-medium text-[#9E9482]">
+            Date
+            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={`mt-1.5 ${field}`} />
+          </label>
+          <label className="block text-xs font-medium text-[#9E9482]">
+            Where you are
+            <input
+              type="text"
+              value={location}
+              maxLength={120}
+              onChange={(event) => setLocation(event.target.value)}
+              placeholder="El Nido, Palawan"
+              className={`mt-1.5 ${field}`}
+            />
+          </label>
+        </div>
+
+        <label className="block text-xs font-medium text-[#9E9482]">
+          Note
+          <textarea
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            rows={7}
+            maxLength={4000}
+            placeholder="What you worked on today, in plain words."
+            className={`mt-1.5 resize-y leading-relaxed ${field}`}
+          />
+        </label>
+        <p className="text-right text-[11px] text-[#6B7280]">{body.length} / 4000</p>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            onChange={(event) => pickPhoto(event.target.files?.[0])}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            className="inline-flex items-center gap-2 rounded-md border border-[#2D3340] px-3 py-2 text-xs font-medium text-[#E8DFC8] hover:border-[#C4A35A] cursor-pointer"
+          >
+            <ImagePlus className="h-3.5 w-3.5" />
+            {photoPreview ? 'Replace photo' : 'Add photo (optional)'}
+          </button>
+          {photoPreview && (
+            <button
+              type="button"
+              onClick={clearPhoto}
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-xs text-[#FF6678] hover:underline cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+              Remove
+            </button>
+          )}
+          {photoPreview && (
+            <img src={photoPreview} alt="" className="h-16 w-24 rounded border border-[#2D3340] object-cover" />
+          )}
+        </div>
+
+        {error && <p role="alert" className="text-sm text-[#FF6678]">{error}</p>}
+        {status && !error && <p className="text-sm text-[#9ED3A0]">{status}</p>}
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-[#262B36] pt-4">
+          <button
+            type="button"
+            onClick={publish}
+            disabled={busy}
+            className="inline-flex items-center gap-2 rounded-md bg-[#C4A35A] px-5 py-2.5 text-sm font-semibold text-[#080808] hover:bg-[#D2B36D] disabled:opacity-50 cursor-pointer"
+          >
+            <Check className="h-4 w-4" />
+            {editing ? 'Update note' : 'Publish note'}
+          </button>
+          {editing && (
+            <span className="text-xs text-[#9E9482]">
+              Editing {prettyDate(editing.date)} — publishing replaces that day.
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h4 className="font-display text-base font-semibold text-[#E8DFC8]">Recent notes</h4>
+        {notes.length === 0 && <p className="text-sm text-[#9E9482]">No notes published yet.</p>}
+        <ul className="divide-y divide-[#262B36] rounded-lg border border-[#262B36] bg-[#0D1117]">
+          {notes.map((note) => (
+            <li key={note.id} className="flex items-start gap-3 p-3 sm:p-4">
+              {note.photoUrl && (
+                <img src={note.photoUrl} alt="" className="h-12 w-16 shrink-0 rounded border border-[#2D3340] object-cover" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-[#9E9482]">
+                  {prettyDate(note.date)} · {prettyTime(note.publishedAt)}
+                  {note.location ? ` · ${note.location}` : ''}
+                </p>
+                <p className="mt-1 line-clamp-2 text-sm text-[#D6CCB6]">{note.body}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => startEdit(note)}
+                  aria-label={`Edit note from ${prettyDate(note.date)}`}
+                  className="rounded p-2 text-[#9E9482] hover:text-[#C4A35A] cursor-pointer"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remove(note)}
+                  aria-label={`Delete note from ${prettyDate(note.date)}`}
+                  className="rounded p-2 text-[#9E9482] hover:text-[#FF6678] cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+};
