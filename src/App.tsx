@@ -26,6 +26,7 @@ import { StoryPage } from './components/StoryPage';
 import { readServerStories } from './data/storyBackend';
 import { storyCovers, storyPath } from './data/storyCovers';
 import { TechStackSection } from './components/TechStackSection';
+import { ServicesSection } from './components/ServicesSection';
 import { GallerySection } from './components/GallerySection';
 import { ContactModal, RssModal } from './components/UtilitiesModal';
 import { WorldClockBar } from './components/WorldClockBar';
@@ -515,10 +516,10 @@ export default function App() {
             {/* Editorial masthead — essay issue mark, per brand references */}
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pb-4 sm:pb-5 mb-8 sm:mb-10 border-b border-[#161513]/70 dark:border-[#E8DFC8]/40">
               <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#161513] dark:text-[#E8DFC8]">
-                N° 01 — Field Notes
+                N° 01 — MerQato Digital
               </p>
               <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#6D6456] dark:text-[#8F8674]">
-                Palawan · Vietnam
+                San Vicente, Palawan
                 <span className="hidden sm:inline"> — 9.8349° N, 118.7384° E</span>
               </p>
             </div>
@@ -528,31 +529,36 @@ export default function App() {
               <div className="min-w-0">
                 <div>
                   <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6820] dark:text-[#C4A35A] mb-4 sm:mb-5">
-                    Palawan Island · Open-Source Infrastructure
+                    Bookings · Inquiries · Books
                   </p>
 
                   <h1 className="font-display font-semibold text-[clamp(2.9rem,11vw,3.6rem)] sm:text-[3.9rem] lg:text-[4.4rem] leading-[0.98] tracking-[-0.01em] text-[#161513] dark:text-[#E8DFC8]">
-                    <span className="block">Built off-grid</span>
-                    <span className="block">in Palawan.</span>
-                    <span className="block not-italic text-[#D6001C] dark:text-[#E60023]">Now securing</span>
-                    <span className="block not-italic text-[#D6001C] dark:text-[#E60023]">our own data.</span>
+                    <span className="block">The work gets</span>
+                    <span className="block">done without you.</span>
+                    <span className="block not-italic text-[#D6001C] dark:text-[#E60023]">You approve it</span>
+                    <span className="block not-italic text-[#D6001C] dark:text-[#E60023]">from your phone.</span>
                   </h1>
 
                   <p className="mt-5 sm:mt-6 text-base sm:text-[17px] leading-[1.6] text-[#3B362F] dark:text-[#C8BEA8] max-w-[52ch]">
-                    In 2018, I began running an off-grid resort in San Vicente, Palawan. I handled
-                    the solar power, permits, and day-to-day operations myself. Today, through MerQato
-                    Digital, I build open-source tools that help businesses automate their work and
-                    keep control of their records.
+                    We build small teams of agents that answer your inquiries, hold your bookings, and
+                    keep your books. The work lands finished, and you approve what leaves the building.
+                    Built in Palawan, installed on infrastructure you control.
                   </p>
                 </div>
 
                 <div className="mt-7 sm:mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
                   <a
-                    href="#timeline"
+                    href="#services"
                     className="field-cta"
                   >
-                    <span>Read the Field Notes</span>
+                    <span>What we take off your plate</span>
                     <ArrowRight className="w-4 h-4" />
+                  </a>
+                  <a
+                    href="#timeline"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-[#161513] underline decoration-[#D6001C]/40 decoration-2 underline-offset-4 transition-colors hover:decoration-[#D6001C] dark:text-[#E8DFC8] dark:decoration-[#E60023]/50 dark:hover:decoration-[#E60023]"
+                  >
+                    See it already running
                   </a>
                 </div>
               </div>
@@ -572,31 +578,35 @@ export default function App() {
                     />
                 </div>
                 <figcaption className="mt-3 font-display text-2xl font-semibold leading-tight">
-                  Sovereign data, by hand.
+                  Every record kept. On a server you own.
                 </figcaption>
               </figure>
             </div>
 
-            <IcmFilesSection />
+          </div>
+        </section>
 
-            <ToolsSection />
+        <ServicesSection onContact={() => setContactOpen(true)} />
 
-            <section aria-labelledby="intro-heading" className="mt-10 grid items-center gap-6 border-t border-[#DED5C3] pt-8 sm:mt-12 sm:pt-10 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-12 dark:border-[#1B1F28]">
-              <div>
-                <p className="font-mono text-xs uppercase tracking-[0.22em]">Introduction</p>
-                <h2 id="intro-heading" className="mt-4 max-w-[23ch] font-display text-4xl font-semibold leading-[1.06] sm:text-5xl lg:text-6xl">
-                  I want more time to <em className="text-[#D6001C] dark:text-[#FF5369]">enjoy where I am.</em>
-                </h2>
-                <div className="mt-5 max-w-[62ch] space-y-4 text-base leading-relaxed text-[#3B362F] sm:text-[17px] dark:text-[#C8BEA8]">
-                  <p>For years, I organized my work with drop-down folders so I could find what I needed and get on with my day. I still want that same feeling now, even when there’s a lot more going on.</p>
-                  <p>That’s what we’re building at MerQato Digital. We use ICM files to give our agents clear instructions, the records they need, and rules for when to ask us. The routine work happens in the background. I can check what ran and what needs my attention, then get back to my day.</p>
-                  <p>We’re building this for people and small teams anywhere who want more of their time back.</p>
-                </div>
+        {/* Why — the operator note */}
+        <section id="why" aria-labelledby="intro-heading" className="scroll-mt-[128px] border-b border-[#DED5C3] dark:border-[#1B1F28]">
+          <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-5 py-16 sm:px-8 sm:py-20 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-12">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#8A6820] dark:text-[#C4A35A] sm:text-[11px]">
+                Why we do this
+              </p>
+              <h2 id="intro-heading" className="mt-4 max-w-[23ch] font-display text-4xl font-semibold leading-[1.06] text-[#161513] dark:text-[#E8DFC8] sm:text-5xl lg:text-6xl">
+                I would rather run my resort than <em className="text-[#D6001C] dark:text-[#FF5369]">run a spreadsheet.</em>
+              </h2>
+              <div className="mt-5 max-w-[62ch] space-y-4 text-base leading-relaxed text-[#3B362F] sm:text-[17px] dark:text-[#C8BEA8]">
+                <p>In 2018 I started running an off-grid resort in San Vicente. Solar, permits, rooms, guests, receipts — all of it mine to hold together.</p>
+                <p>The part I hated was never the interesting part. It was the answering, the double-checking, the writing it down. So we built agents that do that part, and I stopped being the bottleneck in my own business.</p>
+                <p>MerQato Digital exists to hand that back to other people. Not a dashboard to learn. The same work, finished, waiting for your approval.</p>
               </div>
-              <img src="/assets/field-notes/open-window.webp" alt="An ink drawing of a crimson-tabbed folder beside an open window."
-                width={620} height={797} loading="lazy" decoding="async"
-                className="mx-auto block max-h-[26rem] w-full max-w-xs object-contain md:max-h-none md:max-w-md" />
-            </section>
+            </div>
+            <img src="/assets/field-notes/open-window.webp" alt="An ink drawing of a crimson-tabbed folder beside an open window."
+              width={620} height={797} loading="lazy" decoding="async"
+              className="mx-auto block max-h-[26rem] w-full max-w-xs object-contain md:max-h-none md:max-w-md" />
           </div>
         </section>
 
@@ -893,6 +903,24 @@ export default function App() {
                 </p>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Free tools + ICM files — kept, moved down, labelled honestly */}
+        <section id="free-tools" className="scroll-mt-[128px] border-t border-[#DED5C3] dark:border-[#1B1F28]">
+          <div className="mx-auto max-w-[1200px] px-5 pt-14 sm:px-8 sm:pt-16">
+            <div className="flex flex-col gap-3 pb-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#8A6820] dark:text-[#C4A35A] sm:text-[11px]">
+                Free, and not the product
+              </p>
+              <p className="max-w-[46ch] text-[15px] leading-relaxed text-[#3B362F] dark:text-[#C8BEA8]">
+                The tools below are the workshop, not the work. Take them, use them, pay nothing.
+              </p>
+            </div>
+          </div>
+          <div className="mx-auto max-w-[1200px] px-5 pb-16 sm:px-8 sm:pb-20">
+            <ToolsSection />
+            <IcmFilesSection />
           </div>
         </section>
 

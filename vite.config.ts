@@ -37,6 +37,27 @@ export default defineConfig(() => {
           }
         },
       },
+      // Local preview has no serverless backend: api/*.ts only run on Vercel.
+      // Read-only calls are proxied to the live site so the gallery, stories and
+      // daily note show real content while working on layout locally.
+      {
+        name: 'local-api-readonly-guard',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (!req.url?.startsWith('/api/')) return next();
+            const method = (req.method || 'GET').toUpperCase();
+            if (method === 'GET' || method === 'HEAD') return next();
+            res.statusCode = 405;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(
+              JSON.stringify({
+                error: 'Local preview is read-only. Publish from the live site.',
+              }),
+            );
+          });
+        },
+      },
     ],
     resolve: {
       alias: {
@@ -49,6 +70,14 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Read-only API passthrough for local layout work (writes are blocked above).
+      proxy: {
+        '/api': {
+          target: 'https://merqato.digital',
+          changeOrigin: true,
+          secure: true,
+        },
+      },
     },
   };
 });
