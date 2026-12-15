@@ -1,7 +1,7 @@
 import { readServerStories, writeServerStory, type StoryAction } from '../data/storyBackend';
 import { exportStoryRelease } from '../data/storyPublishing';
 import { describeStoryFile, saveStoryMedia, STORY_MEDIA_TYPES } from '../data/storyMedia';
-import { StoryBodyEditor } from './StoryBodyEditor';
+import { StoryBodyEditor, uploadInline } from './StoryBodyEditor';
 import { StoryMedia } from './StoryMedia';
 import React, { useEffect, useState } from 'react';
 import {
@@ -23,6 +23,7 @@ import {
   SiteConfig,
   StoryCategory,
   StoryEntry,
+  StoryMedia as StoryMediaType,
 } from '../types/site';
 import { SocialPlatformIcon } from './SocialIcons';
 import { TechStackAdminTab } from './TechStackAdminTab';
@@ -160,6 +161,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
   const [paragraphsDraft, setParagraphsDraft] = useState('');
   const [technicalDraft,setTechnicalDraft]=useState('');
   const [inlineBusy,setInlineBusy]=useState(false);
+  const [galleryBusy,setGalleryBusy]=useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -794,6 +796,157 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                       setMediaFile(undefined);
                     }} className="text-sm underline">Remove media</button>
                   </>
+                )}
+              </div>
+
+              <div className="space-y-3 rounded-md border border-[#262B36] p-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-sm">Story photos (optional)</span>
+                  <span className="text-xs text-[#9E9482]">
+                    {(editingStory.gallery ?? []).length} of 8
+                  </span>
+                </div>
+                <p className="text-xs text-[#9E9482]">
+                  Extra photographs for this story. Each one is resized and converted to WebP in
+                  your browser, then shown as a gallery after the story text. Readers can click any
+                  photo to view it full size. The cover image above stays the lead picture.
+                </p>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={galleryBusy || (editingStory.gallery ?? []).length >= 8}
+                  className="block max-w-full text-sm disabled:opacity-50"
+                  onChange={async (event) => {
+                    const files = Array.from(event.currentTarget.files ?? []);
+                    event.currentTarget.value = '';
+                    if (!files.length) return;
+                    const room = 8 - (editingStory.gallery ?? []).length;
+                    const chosen = files.slice(0, room);
+                    const skipped = files.length - chosen.length;
+                    setGalleryBusy(true);
+                    setStoryError('');
+                    const added: StoryMediaType[] = [];
+                    const failed: string[] = [];
+                    try {
+                      for (const file of chosen) {
+                        try {
+                          const url = await uploadInline(file, publishingKey);
+                          const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+                          added.push({
+                            kind: 'image',
+                            alt: alt || 'Story photograph',
+                            source: { kind: 'url', url },
+                          });
+                        } catch (error) {
+                          failed.push(
+                            file.name + ': ' +
+                              (error instanceof Error ? error.message : 'unsupported image'),
+                          );
+                        }
+                      }
+                    } finally {
+                      setGalleryBusy(false);
+                    }
+                    if (added.length) {
+                      setEditingStory((current) =>
+                        current
+                          ? { ...current, gallery: [...(current.gallery ?? []), ...added] }
+                          : current,
+                      );
+                    }
+                    const messages = [];
+                    if (failed.length) messages.push('Could not add ' + failed.join('; '));
+                    if (skipped > 0) messages.push('Only 8 photos per story — ' + skipped + ' skipped.');
+                    if (messages.length) setStoryError(messages.join(' '));
+                  }}
+                />
+                {galleryBusy && <p className="text-xs text-[#C4A35A]">Optimising photos…</p>}
+                {(editingStory.gallery ?? []).length > 0 && (
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {(editingStory.gallery ?? []).map((photo, index, all) => (
+                      <li
+                        key={photo.source.kind === 'url' ? photo.source.url : `photo-${index}`}
+                        className="rounded border border-[#262B36] p-2"
+                      >
+                        <StoryMedia media={photo} className="max-h-40 w-full object-contain" />
+                        <label className="mt-2 block text-xs text-[#9E9482]">
+                          Description for screen readers
+                          <input
+                            type="text"
+                            value={photo.alt}
+                            onChange={(event) =>
+                              setEditingStory((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      gallery: (current.gallery ?? []).map((item, itemIndex) =>
+                                        itemIndex === index
+                                          ? { ...item, alt: event.target.value }
+                                          : item,
+                                      ),
+                                    }
+                                  : current,
+                              )
+                            }
+                            className="mt-1 w-full rounded border border-[#262B36] bg-[#080808] px-2 py-1 text-sm text-[#E8DFC8]"
+                          />
+                        </label>
+                        <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                          <div className="flex gap-3">
+                            <button
+                              type="button"
+                              disabled={index === 0}
+                              onClick={() =>
+                                setEditingStory((current) => {
+                                  if (!current) return current;
+                                  const gallery = [...(current.gallery ?? [])];
+                                  [gallery[index - 1], gallery[index]] = [gallery[index], gallery[index - 1]];
+                                  return { ...current, gallery };
+                                })
+                              }
+                              className="disabled:opacity-30"
+                            >
+                              ← Earlier
+                            </button>
+                            <button
+                              type="button"
+                              disabled={index === all.length - 1}
+                              onClick={() =>
+                                setEditingStory((current) => {
+                                  if (!current) return current;
+                                  const gallery = [...(current.gallery ?? [])];
+                                  [gallery[index + 1], gallery[index]] = [gallery[index], gallery[index + 1]];
+                                  return { ...current, gallery };
+                                })
+                              }
+                              className="disabled:opacity-30"
+                            >
+                              Later →
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingStory((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      gallery: (current.gallery ?? []).filter(
+                                        (_, itemIndex) => itemIndex !== index,
+                                      ),
+                                    }
+                                  : current,
+                              )
+                            }
+                            className="underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
 

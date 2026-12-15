@@ -24,6 +24,8 @@ export interface StoryEntry {
   visible?: boolean;
   featured?: boolean;
   media?: StoryMedia;
+  /** Additional photographs for the story, shown as a gallery after the body. Images only. */
+  gallery?: StoryMedia[];
   id: string;
   issueNumber: string;
   dateLabel: string;

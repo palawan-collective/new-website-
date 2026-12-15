@@ -4,9 +4,31 @@ import type { Request, Response } from 'express';
 
 const MAX_BODY = 4000;
 const MAX_LOCATION = 120;
+const MAX_PHOTOS = 6;
 const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' } as const;
 const MEDIA_KEY = /^[a-f0-9-]{36}$/i;
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function photoIds(row: { photo_id?: string | null; photos?: unknown } | undefined): string[] {
+  const stored = Array.isArray(row?.photos) ? row.photos.filter((id): id is string => typeof id === 'string' && MEDIA_KEY.test(id)) : [];
+  if (stored.length) return stored;
+  return row?.photo_id && MEDIA_KEY.test(row.photo_id) ? [row.photo_id] : [];
+}
+
+// db/003 adds the `photos` column. Until that migration has run, notes keep
+// working on the older single `photo_id` column instead of failing outright.
+let photosColumn: boolean | null = null;
+
+async function supportsPhotos(sql: any) {
+  if (photosColumn !== null) return photosColumn;
+  const rows = (await sql`
+    SELECT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'site_daily_notes' AND column_name = 'photos'
+    ) AS ok`) as { ok?: boolean }[];
+  photosColumn = Boolean(rows[0]?.ok);
+  return photosColumn;
+}
 
 function authorized(req: Request) {
   const header = req.headers.authorization;
@@ -46,22 +68,35 @@ export default async function handler(req: Request, res: Response) {
 
       const requested = Number(req.query.limit);
       const limit = Number.isFinite(requested) && requested > 0 ? Math.min(Math.floor(requested), 60) : 14;
-      const rows = await sql`
-        SELECT id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
-               photo_id, published_at, updated_at
-        FROM public.site_daily_notes
-        ORDER BY note_date DESC
-        LIMIT ${limit}`;
+      const withPhotos = await supportsPhotos(sql);
+      const rows = withPhotos
+        ? await sql`
+            SELECT id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
+                   photo_id, photos, published_at, updated_at
+            FROM public.site_daily_notes
+            ORDER BY note_date DESC
+            LIMIT ${limit}`
+        : await sql`
+            SELECT id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
+                   photo_id, published_at, updated_at
+            FROM public.site_daily_notes
+            ORDER BY note_date DESC
+            LIMIT ${limit}`;
       return res.status(200).json({
-        notes: rows.map(row => ({
-          id: row.id,
-          date: row.note_date,
-          body: row.body,
-          location: row.location,
-          photoUrl: row.photo_id ? `/api/today?media=${row.photo_id}` : null,
-          publishedAt: row.published_at,
-          updatedAt: row.updated_at,
-        })),
+        notes: rows.map(row => {
+          const ids = photoIds(row);
+          return {
+            id: row.id,
+            date: row.note_date,
+            body: row.body,
+            location: row.location,
+            photos: ids.map(id => `/api/today?media=${id}`),
+            photoIds: ids,
+            photoUrl: ids.length ? `/api/today?media=${ids[0]}` : null,
+            publishedAt: row.published_at,
+            updatedAt: row.updated_at,
+          };
+        }),
       });
     }
 
@@ -74,10 +109,13 @@ export default async function handler(req: Request, res: Response) {
     if (req.method === 'DELETE') {
       const id = typeof req.body?.id === 'string' ? req.body.id : req.query.id;
       if (typeof id !== 'string' || !id) return res.status(400).json({ error: 'Choose a note to delete.' });
-      const [removed] = await sql`
-        DELETE FROM public.site_daily_notes WHERE id = ${id} RETURNING photo_id`;
-      if (removed?.photo_id) {
-        await sql`DELETE FROM public.site_daily_media WHERE id = ${removed.photo_id}`;
+      const withPhotos = await supportsPhotos(sql);
+      const [removed] = withPhotos
+        ? await sql`DELETE FROM public.site_daily_notes WHERE id = ${id} RETURNING photo_id, photos`
+        : await sql`DELETE FROM public.site_daily_notes WHERE id = ${id} RETURNING photo_id`;
+      const orphaned = photoIds(removed);
+      for (const mediaId of orphaned) {
+        await sql`DELETE FROM public.site_daily_media WHERE id = ${mediaId}`;
       }
       return res.status(200).json({ ok: true, id });
     }
@@ -94,44 +132,101 @@ export default async function handler(req: Request, res: Response) {
       : manilaToday();
     const removePhoto = req.body?.removePhoto === true;
 
+    const storePhoto = async (upload: { mime?: unknown; bytes?: unknown }) => {
+      const mime = upload?.mime;
+      const bytes = upload?.bytes;
+      if (typeof mime !== 'string' || !Object.hasOwn(PHOTO_TYPES, mime)) {
+        return { error: 'Attach a JPG, PNG, WebP, or AVIF photo.' } as const;
+      }
+      if (typeof bytes !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(bytes) || bytes.length > 4_000_000) {
+        return { error: 'Attach a photo up to 3 MB.' } as const;
+      }
+      if (!Buffer.from(bytes, 'base64').length) {
+        return { error: 'That photo could not be read.' } as const;
+      }
+      const key = randomUUID();
+      await sql`
+        INSERT INTO public.site_daily_media (id, mime_type, content)
+        VALUES (${key}, ${mime}, decode(${bytes}, 'base64'))`;
+      return { key } as const;
+    };
+
     let uploadedKey: string | null = null;
     const upload = req.body?.photo;
     if (upload) {
-      const mime = upload.mime;
-      const bytes = upload.bytes;
-      if (typeof mime !== 'string' || !Object.hasOwn(PHOTO_TYPES, mime)) {
-        return res.status(400).json({ error: 'Attach a JPG, PNG, WebP, or AVIF photo.' });
-      }
-      if (typeof bytes !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(bytes) || bytes.length > 4_000_000) {
-        return res.status(400).json({ error: 'Attach a photo up to 3 MB.' });
-      }
-      if (!Buffer.from(bytes, 'base64').length) {
-        return res.status(400).json({ error: 'That photo could not be read.' });
-      }
-      uploadedKey = randomUUID();
-      await sql`
-        INSERT INTO public.site_daily_media (id, mime_type, content)
-        VALUES (${uploadedKey}, ${mime}, decode(${bytes}, 'base64'))`;
+      const stored = await storePhoto(upload);
+      if ('error' in stored) return res.status(400).json({ error: stored.error });
+      uploadedKey = stored.key;
     }
 
-    const [existing] = await sql`
-      SELECT id, photo_id FROM public.site_daily_notes WHERE note_date = ${noteDate}::date`;
-    const finalPhoto = uploadedKey ?? (removePhoto ? null : existing?.photo_id ?? null);
+    const withPhotosColumn = await supportsPhotos(sql);
+    const [existing] = withPhotosColumn
+      ? await sql`SELECT id, photo_id, photos FROM public.site_daily_notes WHERE note_date = ${noteDate}::date`
+      : await sql`SELECT id, photo_id FROM public.site_daily_notes WHERE note_date = ${noteDate}::date`;
+    const existingIds = photoIds(existing);
+
+    // `photos` is the full desired list: existing ids to keep, plus new uploads.
+    let finalIds: string[];
+    const requested = Array.isArray(req.body?.photos) ? req.body.photos.slice(0, MAX_PHOTOS) : null;
+    if (requested) {
+      finalIds = [];
+      for (const entry of requested) {
+        if (entry && typeof entry.id === 'string' && MEDIA_KEY.test(entry.id)) {
+          finalIds.push(entry.id);
+          continue;
+        }
+        if (entry && (entry.mime || entry.bytes)) {
+          const stored = await storePhoto(entry);
+          if ('error' in stored) return res.status(400).json({ error: stored.error });
+          finalIds.push(stored.key);
+        }
+      }
+    } else if (uploadedKey) {
+      finalIds = [uploadedKey];
+    } else if (removePhoto) {
+      finalIds = [];
+    } else {
+      finalIds = existingIds;
+    }
+    finalIds = finalIds.slice(0, MAX_PHOTOS);
+
     const id = existing?.id ?? randomUUID();
+    const withPhotos = withPhotosColumn;
 
-    const [row] = await sql`
-      INSERT INTO public.site_daily_notes (id, note_date, body, location, photo_id)
-      VALUES (${id}, ${noteDate}::date, ${body}, ${location}, ${finalPhoto})
-      ON CONFLICT (note_date) DO UPDATE
-        SET body = EXCLUDED.body,
-            location = EXCLUDED.location,
-            photo_id = EXCLUDED.photo_id,
-            updated_at = now()
-      RETURNING id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
-                photo_id, published_at, updated_at`;
+    if (!withPhotos && finalIds.length > 1) {
+      return res.status(503).json({
+        error: 'Multi-photo notes need the db/003 migration. Run it, then publish again.',
+      });
+    }
 
-    if (existing?.photo_id && existing.photo_id !== finalPhoto) {
-      await sql`DELETE FROM public.site_daily_media WHERE id = ${existing.photo_id}`;
+    const [row] = withPhotos
+      ? await sql`
+          INSERT INTO public.site_daily_notes (id, note_date, body, location, photo_id, photos)
+          VALUES (${id}, ${noteDate}::date, ${body}, ${location}, ${finalIds[0] ?? null}, ${JSON.stringify(finalIds)}::jsonb)
+          ON CONFLICT (note_date) DO UPDATE
+            SET body = EXCLUDED.body,
+                location = EXCLUDED.location,
+                photo_id = EXCLUDED.photo_id,
+                photos = EXCLUDED.photos,
+                updated_at = now()
+          RETURNING id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
+                    photo_id, photos, published_at, updated_at`
+      : await sql`
+          INSERT INTO public.site_daily_notes (id, note_date, body, location, photo_id)
+          VALUES (${id}, ${noteDate}::date, ${body}, ${location}, ${finalIds[0] ?? null})
+          ON CONFLICT (note_date) DO UPDATE
+            SET body = EXCLUDED.body,
+                location = EXCLUDED.location,
+                photo_id = EXCLUDED.photo_id,
+                updated_at = now()
+          RETURNING id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
+                    photo_id, published_at, updated_at`;
+
+    const kept = new Set(finalIds);
+    for (const mediaId of existingIds) {
+      if (!kept.has(mediaId)) {
+        await sql`DELETE FROM public.site_daily_media WHERE id = ${mediaId}`;
+      }
     }
 
     return res.status(200).json({
@@ -140,7 +235,9 @@ export default async function handler(req: Request, res: Response) {
         date: row.note_date,
         body: row.body,
         location: row.location,
-        photoUrl: row.photo_id ? `/api/today?media=${row.photo_id}` : null,
+        photos: finalIds.map(key => `/api/today?media=${key}`),
+        photoIds: finalIds,
+        photoUrl: finalIds.length ? `/api/today?media=${finalIds[0]}` : null,
         publishedAt: row.published_at,
         updatedAt: row.updated_at,
       },

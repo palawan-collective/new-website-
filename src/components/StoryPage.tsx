@@ -1,5 +1,6 @@
 import { StoryMarkdown, StoryDeveloperNotes, StoryActionLinks } from './StoryMarkdown';
 import { StoryMedia } from './StoryMedia';
+import { PhotoLightbox } from './PhotoLightbox';
 import { SusiArchitecture } from './SusiArchitecture';
 import { KapwaArchitecture } from './KapwaArchitecture';
 import React, { useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ interface StoryPageProps {
 export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, newerStory, olderStory }) => {
   const [paperMode, setPaperMode] = useState(defaultPaperMode);
   const [copied, setCopied] = useState(false);
+  const [zoomedPhoto, setZoomedPhoto] = useState('');
   const cover = storyCovers[story.id];
 
   useEffect(() => {
@@ -134,6 +136,45 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
           <div className="max-w-[72ch] min-w-0">
             <StoryMarkdown text={story.bodyMarkdown ?? story.paragraphs.join('\n\n')} paperMode={paperMode}/>
           </div>
+
+          {story.gallery?.length ? (
+            <section aria-label="Photographs" className="mt-8">
+              <p
+                className={`mb-3 font-mono text-[10px] uppercase tracking-[0.22em] ${
+                  paperMode ? 'text-[#8A6820]' : 'text-[#C4A35A]'
+                }`}
+              >
+                Photographs · {story.gallery.length}
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {story.gallery.map((photo, index) => (
+                  <figure key={photo.source.kind === 'url' ? photo.source.url : `photo-${index}`} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setZoomedPhoto(photo.source.kind === 'url' ? photo.source.url : '')}
+                      aria-label={photo.alt ? `Enlarge: ${photo.alt}` : 'Enlarge photograph'}
+                      className={`block w-full cursor-zoom-in overflow-hidden rounded-sm border ${
+                        paperMode
+                          ? 'border-[#D8D0C0] bg-[#F5F0E6]'
+                          : 'border-[#232833] bg-[#0B0E13]'
+                      }`}
+                    >
+                      <StoryMedia media={photo} className="h-auto max-h-[420px] w-full object-contain" />
+                    </button>
+                    {photo.alt && (
+                      <figcaption
+                        className={`mt-1.5 text-xs leading-snug ${
+                          paperMode ? 'text-[#6A6153]' : 'text-[#9E9482]'
+                        }`}
+                      >
+                        {photo.alt}
+                      </figcaption>
+                    )}
+                  </figure>
+                ))}
+              </div>
+            </section>
+          ) : null}
           {story.id === 'merqato-digital-island-hospitality' && <SusiArchitecture paperMode={paperMode} />}
           {story.id === 'kapwa-your-own-operating-system' && <KapwaArchitecture paperMode={paperMode} />}
           <StoryDeveloperNotes text={story.technicalMarkdown ?? ''} paperMode={paperMode}/>
@@ -203,6 +244,16 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
           )}
         </nav>
       </div>
+
+      {zoomedPhoto && (
+        <PhotoLightbox
+          src={zoomedPhoto}
+          alt={story.gallery?.find(
+            (photo) => photo.source.kind === 'url' && photo.source.url === zoomedPhoto,
+          )?.alt ?? story.title}
+          onClose={() => setZoomedPhoto('')}
+        />
+      )}
     </main>
   );
 };

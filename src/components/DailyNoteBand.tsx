@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, MapPin } from 'lucide-react';
+import { ChevronDown, Maximize2, MapPin } from 'lucide-react';
+import { PhotoLightbox } from './PhotoLightbox';
 import {
   DAILY_NOTES_UPDATED,
   readDailyNotes,
@@ -49,6 +50,8 @@ function Paragraphs({ body }: { body: string }) {
 export const DailyNoteBand: React.FC = () => {
   const [notes, setNotes] = useState<DailyNote[] | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [zoomedPhoto, setZoomedPhoto] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -67,6 +70,14 @@ export const DailyNoteBand: React.FC = () => {
 
   if (!notes?.length) return null;
   const [latest, ...previous] = notes;
+  const paragraphs = latest.body.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
+  const isLongNote = latest.body.length > 700;
+  const preview = paragraphs.slice(0, 2).join('\n\n');
+  const photoList = latest.photos?.length ? latest.photos : latest.photoUrl ? [latest.photoUrl] : [];
+  const photoAlt = (index: number) =>
+    latest.location
+      ? `Photograph ${index + 1} from ${latest.location}`
+      : `Photograph ${index + 1} from this note`;
 
   return (
     <section
@@ -84,15 +95,20 @@ export const DailyNoteBand: React.FC = () => {
           <Dateline note={latest} />
         </div>
 
-        <div
-          className={
-            latest.photoUrl
-              ? 'grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,280px)] lg:items-start lg:gap-8'
-              : 'max-w-[62ch]'
-          }
-        >
-          <div className="min-w-0 max-w-[62ch]">
-            <Paragraphs body={latest.body} />
+        <div className="max-w-[68ch]">
+          <div className="min-w-0">
+            <Paragraphs body={isLongNote && !expanded ? preview : latest.body} />
+            {isLongNote && (
+              <button
+                type="button"
+                onClick={() => setExpanded((open) => !open)}
+                aria-expanded={expanded}
+                className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-medium text-[#D6001C] underline decoration-[#D6001C]/40 decoration-2 underline-offset-4 transition-colors hover:decoration-[#D6001C] dark:text-[#FF5369] dark:decoration-[#FF5369]/40 dark:hover:decoration-[#FF5369]"
+              >
+                {expanded ? 'Show less' : 'Read the whole note'}
+                <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+              </button>
+            )}
             {latest.location && (
               <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-[#6D6456] dark:text-[#8F8674]">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -101,14 +117,35 @@ export const DailyNoteBand: React.FC = () => {
             )}
           </div>
 
-          {latest.photoUrl && (
-            <img
-              src={latest.photoUrl}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="block max-h-[240px] w-full rounded-sm border border-[#D4CBB8] object-cover dark:border-[#222733] lg:aspect-[4/3] lg:max-h-[240px]"
-            />
+          {photoList.length > 0 && (
+            <div
+              className={`mt-6 grid gap-3 ${
+                photoList.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+              }`}
+            >
+              {photoList.map((src, index) => (
+                <figure key={src} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setZoomedPhoto(src)}
+                    aria-label={`Enlarge photograph ${index + 1}`}
+                    className="group relative block w-full cursor-zoom-in overflow-hidden rounded-sm border border-[#D4CBB8] bg-[#F5F0E6] dark:border-[#222733] dark:bg-[#0B0E13]"
+                  >
+                    <img
+                      src={src}
+                      alt={photoAlt(index)}
+                      loading="lazy"
+                      decoding="async"
+                      className="block h-auto max-h-[560px] w-full object-contain"
+                    />
+                    <span className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-sm bg-[#080808]/70 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                      <Maximize2 className="h-3 w-3" />
+                      Enlarge
+                    </span>
+                  </button>
+                </figure>
+              ))}
+            </div>
           )}
         </div>
 
@@ -150,6 +187,15 @@ export const DailyNoteBand: React.FC = () => {
           </div>
         )}
       </div>
+
+      {zoomedPhoto && (
+        <PhotoLightbox
+          src={zoomedPhoto}
+          alt={photoAlt(Math.max(0, photoList.indexOf(zoomedPhoto)))}
+          caption={latest.location}
+          onClose={() => setZoomedPhoto(null)}
+        />
+      )}
     </section>
   );
 };

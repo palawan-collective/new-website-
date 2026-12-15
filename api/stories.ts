@@ -44,6 +44,12 @@ function validMedia(media: StoryEntry['media']) {
   return /^https:\/\/[^\s]+$/i.test(media.source.url) || /^\/(?![\/\\])[^\s\\]*$/.test(media.source.url);
 }
 
+function validGallery(gallery: StoryEntry['gallery']) {
+  if (gallery === undefined) return true;
+  if (!Array.isArray(gallery) || gallery.length > 8) return false;
+  return gallery.every(item => item && item.kind === 'image' && validMedia(item));
+}
+
 function validate(story: StoryEntry, publishing: boolean) {
   return story && typeof story.id === 'string' && storyId.test(story.id) &&
     ['title', 'issueNumber', 'dateLabel', 'isoDate', 'location', 'summary', 'readTime', 'pullQuote']
@@ -57,6 +63,7 @@ function validate(story: StoryEntry, publishing: boolean) {
     (story.technicalMarkdown === undefined || typeof story.technicalMarkdown === 'string') &&
     (story.actionLinks === undefined || (Array.isArray(story.actionLinks) && story.actionLinks.length <= 12 && story.actionLinks.every(l => l && typeof l.label === 'string' && typeof l.url === 'string' && /^https?:\/\/[^\s]+$/i.test(l.url)))) &&
     validMedia(story.media) &&
+    validGallery(story.gallery) &&
     (!publishing || Boolean(story.title.trim() && story.summary.trim() && story.paragraphs.some(p => p.trim())));
 }
 
@@ -89,6 +96,7 @@ export default async function handler(req: Request, res: Response) {
           SELECT mime_type, encode(content, 'base64') AS bytes FROM public.site_story_media
           WHERE id = ${media} AND (${authorized(req)} OR EXISTS (
             SELECT 1 FROM public.site_stories WHERE published #>> '{media,source,url}' = ${url}
+              OR published->'gallery' @> ${JSON.stringify([{ source: { url } }])}::jsonb
               OR strpos(COALESCE(published->>'bodyMarkdown',''), ${url} || ')') > 0
               OR strpos(COALESCE(published->>'technicalMarkdown',''), ${url} || ')') > 0
           ))`;

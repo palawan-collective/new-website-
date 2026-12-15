@@ -2,7 +2,7 @@ import React,{useRef,useState} from 'react';
 import {ImagePlus,Eye,Link2,Code,Table,Heading2,List,Terminal,Video} from 'lucide-react';
 import {StoryMarkdown} from './StoryMarkdown';
 
-async function uploadInline(file:File,key:string){
+export async function uploadInline(file:File,key:string){
  const bitmap=await createImageBitmap(file);
  try{
  let max=1800,q=.82;

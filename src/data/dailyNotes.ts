@@ -3,9 +3,22 @@ export interface DailyNote {
   date: string;
   body: string;
   location: string;
+  /** Every photograph on this note, in display order. */
+  photos: string[];
+  /** Media keys for the same photographs, used when editing a note. */
+  photoIds: string[];
+  /** First photograph, kept for older callers. */
   photoUrl: string | null;
   publishedAt: string;
   updatedAt: string;
+}
+
+export interface DailyNotePhotoDraft {
+  /** Keep an existing photo by its media key. */
+  id?: string;
+  /** Or upload a new one, already optimised to WebP. */
+  mime?: string;
+  bytes?: string;
 }
 
 export interface DailyNoteDraft {
@@ -13,6 +26,7 @@ export interface DailyNoteDraft {
   location: string;
   date?: string;
   photo?: { mime: string; bytes: string };
+  photos?: DailyNotePhotoDraft[];
   removePhoto?: boolean;
 }
 

@@ -57,14 +57,21 @@ string from the Neon console) before running `vercel dev`.
 
 ## Daily note
 
-A short first-person entry — 3–5 sentences, optional photo, date, time and
+A short first-person entry — 3–5 sentences, optional photos, date, time and
 where you are. It renders directly under the site header as a dateline band,
 with the latest note open and earlier days behind a **Previous days** toggle.
-The admin **Daily Note** tab is the fastest way to publish one: write, add a
-photo, publish. One note per calendar day (Asia/Manila); publishing again the
+Long notes fold to two paragraphs behind **Read the whole note** so the band
+never swallows the page. Every photo is clickable and opens full screen.
+The admin **Daily Note** tab is the fastest way to publish one: write, pick
+photos, publish. One note per calendar day (Asia/Manila); publishing again the
 same day updates it. Notes live in their own tables, so the Field Notes
 timeline, RSS feed and sitemap are unaffected. Photos are resized to WebP in
 the browser before upload.
+
+A note can carry up to six photos. They are stored as an ordered list in
+`site_daily_notes.photos` (see `db/003_daily_note_photos.sql`); until that
+migration runs, the API falls back to the older single `photo_id` column and
+refuses multi-photo saves with a clear message instead of failing.
 
 ## Stories & admin
 
@@ -77,6 +84,11 @@ the red call-to-action button). Inline images are auto-resized to WebP and
 stored in Neon, served at `/api/stories?media=<id>`; cover images/videos must
 be ≤ 3 MB to publish; pasting a YouTube/Vimeo link on its own line embeds a
 video player.
+
+A story can also carry up to eight **Story photos** — an ordered gallery that
+renders after the story text, with every photo opening full screen on click.
+Gallery photos upload through the same WebP pipeline and the same media table,
+so `reader ?media=<id>` authorisation and cleanup work the same way.
 
 Full instructions, the master copy-paste prompt for LLMs, and a worked example:
 
@@ -102,7 +114,8 @@ Auth for writes: `Authorization: Bearer <STORY_ADMIN_PIN>` or
 
 ```
 api/            Vercel serverless handlers (stories, gallery, site-config)
-db/             001_story_publishing.sql, 002_daily_notes.sql (Neon schema)
+db/             001_story_publishing.sql, 002_daily_notes.sql,
+                003_daily_note_photos.sql (Neon schema)
 docs/           Story workflow guide + worked SUSI example
 public/         Static assets
 src/

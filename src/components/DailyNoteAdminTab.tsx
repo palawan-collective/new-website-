@@ -14,6 +14,17 @@ interface Props {
   onNotify: (message: string) => void;
 }
 
+interface PhotoSlot {
+  key: string;
+  url: string;
+  /** Existing photo already stored on the note. */
+  id?: string;
+  /** New file waiting to be optimised and uploaded on save. */
+  file?: File;
+}
+
+const MAX_PHOTOS = 6;
+
 const LOCATION_STORAGE_KEY = 'merqato-daily-location';
 
 const todayInManila = () =>
@@ -35,9 +46,7 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
   });
   const [date, setDate] = useState(todayInManila);
   const [editing, setEditing] = useState<DailyNote | null>(null);
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [removePhoto, setRemovePhoto] = useState(false);
+  const [photos, setPhotos] = useState<PhotoSlot[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
@@ -57,9 +66,7 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
     setEditing(null);
     setBody('');
     setDate(todayInManila());
-    setPhotoFile(null);
-    setPhotoPreview(null);
-    setRemovePhoto(false);
+    setPhotos([]);
     setStatus('');
     setError('');
     if (fileInput.current) fileInput.current.value = '';
@@ -70,27 +77,45 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
     setBody(note.body);
     setDate(note.date);
     setLocation(note.location || location);
-    setPhotoFile(null);
-    setPhotoPreview(note.photoUrl);
-    setRemovePhoto(false);
+    const urls = note.photos?.length ? note.photos : note.photoUrl ? [note.photoUrl] : [];
+    setPhotos(
+      urls.map((url, index) => ({
+        key: note.photoIds?.[index] ?? url,
+        url,
+        id: note.photoIds?.[index],
+      })),
+    );
     setStatus('');
     setError('');
     if (fileInput.current) fileInput.current.value = '';
   };
 
-  const pickPhoto = (file: File | undefined) => {
+  const pickPhotos = (files: File[]) => {
     setError('');
-    if (!file) return;
-    if (!file.type.startsWith('image/')) { setError('Choose an image file.'); return; }
-    setPhotoFile(file);
-    setRemovePhoto(false);
-    setPhotoPreview(URL.createObjectURL(file));
+    if (!files.length) return;
+    const room = MAX_PHOTOS - photos.length;
+    if (room <= 0) {
+      setError(`A note can hold ${MAX_PHOTOS} photos. Remove one first.`);
+      return;
+    }
+    const chosen = files.filter((file) => file.type.startsWith('image/')).slice(0, room);
+    if (!chosen.length) {
+      setError('Choose image files.');
+      return;
+    }
+    if (files.length > room) setError(`Added ${room} photo${room === 1 ? '' : 's'} — the limit is ${MAX_PHOTOS}.`);
+    setPhotos((current) => [
+      ...current,
+      ...chosen.map((file) => ({
+        key: `${file.name}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`,
+        url: URL.createObjectURL(file),
+        file,
+      })),
+    ]);
   };
 
-  const clearPhoto = () => {
-    setPhotoFile(null);
-    setPhotoPreview(null);
-    setRemovePhoto(Boolean(editing?.photoUrl));
+  const removePhotoAt = (index: number) => {
+    setPhotos((current) => current.filter((_, itemIndex) => itemIndex !== index));
     if (fileInput.current) fileInput.current.value = '';
   };
 
@@ -100,8 +125,15 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
     setError('');
     setStatus('Saving…');
     try {
-      const photo = photoFile ? await optimizeDailyPhoto(photoFile) : undefined;
-      await publishDailyNote({ body, location, date, photo, removePhoto }, adminKey);
+      const photoPayload = [];
+      for (const slot of photos) {
+        if (slot.id) { photoPayload.push({ id: slot.id }); continue; }
+        if (slot.file) {
+          const optimized = await optimizeDailyPhoto(slot.file);
+          photoPayload.push(optimized);
+        }
+      }
+      await publishDailyNote({ body, location, date, photos: photoPayload }, adminKey);
       try { localStorage.setItem(LOCATION_STORAGE_KEY, location); } catch { /* optional */ }
       announceDailyNotesUpdated();
       await reload();
@@ -185,34 +217,49 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
         </label>
         <p className="text-right text-[11px] text-[#6B7280]">{body.length} / 4000</p>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            onChange={(event) => pickPhoto(event.target.files?.[0])}
-            className="hidden"
-          />
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            className="inline-flex items-center gap-2 rounded-md border border-[#2D3340] px-3 py-2 text-xs font-medium text-[#E8DFC8] hover:border-[#C4A35A] cursor-pointer"
-          >
-            <ImagePlus className="h-3.5 w-3.5" />
-            {photoPreview ? 'Replace photo' : 'Add photo (optional)'}
-          </button>
-          {photoPreview && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(event) => pickPhotos(Array.from(event.target.files ?? []))}
+              className="hidden"
+            />
             <button
               type="button"
-              onClick={clearPhoto}
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-xs text-[#FF6678] hover:underline cursor-pointer"
+              onClick={() => fileInput.current?.click()}
+              disabled={photos.length >= MAX_PHOTOS}
+              className="inline-flex items-center gap-2 rounded-md border border-[#2D3340] px-3 py-2 text-xs font-medium text-[#E8DFC8] hover:border-[#C4A35A] disabled:opacity-50 cursor-pointer"
             >
-              <X className="h-3.5 w-3.5" />
-              Remove
+              <ImagePlus className="h-3.5 w-3.5" />
+              {photos.length ? 'Add more photos' : 'Add photos (optional)'}
             </button>
-          )}
-          {photoPreview && (
-            <img src={photoPreview} alt="" className="h-16 w-24 rounded border border-[#2D3340] object-cover" />
+            <span className="text-[11px] text-[#6B7280]">
+              {photos.length} of {MAX_PHOTOS} · pick several at once
+            </span>
+          </div>
+
+          {photos.length > 0 && (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photos.map((slot, index) => (
+                <li key={slot.key} className="relative overflow-hidden rounded-md border border-[#2D3340]">
+                  <img src={slot.url} alt="" className="h-24 w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removePhotoAt(index)}
+                    aria-label={`Remove photo ${index + 1}`}
+                    className="absolute right-1 top-1 rounded-full bg-[#080808]/80 p-1.5 text-[#FF6678] hover:bg-[#080808] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="absolute bottom-1 left-1 rounded bg-[#080808]/80 px-1.5 py-0.5 font-mono text-[10px] text-[#C4A35A]">
+                    {index + 1}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
 
@@ -243,8 +290,12 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
         <ul className="divide-y divide-[#262B36] rounded-lg border border-[#262B36] bg-[#0D1117]">
           {notes.map((note) => (
             <li key={note.id} className="flex items-start gap-3 p-3 sm:p-4">
-              {note.photoUrl && (
-                <img src={note.photoUrl} alt="" className="h-12 w-16 shrink-0 rounded border border-[#2D3340] object-cover" />
+              {(note.photos?.length || note.photoUrl) && (
+                <img
+                  src={note.photos?.[0] ?? note.photoUrl ?? ''}
+                  alt=""
+                  className="h-12 w-16 shrink-0 rounded border border-[#2D3340] object-cover"
+                />
               )}
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-[#9E9482]">
