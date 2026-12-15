@@ -9,26 +9,37 @@ const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'we
 const MEDIA_KEY = /^[a-f0-9-]{36}$/i;
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
-function photoIds(row: { photo_id?: string | null; photos?: unknown } | undefined): string[] {
-  const stored = Array.isArray(row?.photos) ? row.photos.filter((id): id is string => typeof id === 'string' && MEDIA_KEY.test(id)) : [];
-  if (stored.length) return stored;
-  return row?.photo_id && MEDIA_KEY.test(row.photo_id) ? [row.photo_id] : [];
+type Sql = any;
+
+// Extra photos live in their own table rather than in a new column on
+// site_daily_notes: the app role can create a table it then owns, but it is not
+// the owner of the notes table and cannot alter it. `photo_id` still holds the
+// first photo, so older readers and older rows keep working unchanged.
+let photoTable: boolean | null = null;
+
+async function hasPhotoTable(sql: Sql) {
+  if (photoTable !== null) return photoTable;
+  const rows = (await sql`
+    SELECT to_regclass('public.site_note_photos') IS NOT NULL AS ok`) as { ok?: boolean }[];
+  photoTable = Boolean(rows[0]?.ok);
+  return photoTable;
 }
 
-// db/003 adds the `photos` column. A note can hold several photos once that
-// column exists; until then notes keep working on the older single `photo_id`.
-// Only a positive result is cached, so enabling it takes effect immediately.
-let photosColumn = false;
+async function ensurePhotoTable(sql: Sql) {
+  await sql`
+    CREATE TABLE IF NOT EXISTS public.site_note_photos (
+      note_id text NOT NULL,
+      position integer NOT NULL,
+      media_id text NOT NULL,
+      PRIMARY KEY (note_id, position)
+    )`;
+  photoTable = true;
+}
 
-async function supportsPhotos(sql: any) {
-  if (photosColumn) return true;
-  const rows = (await sql`
-    SELECT EXISTS (
-      SELECT 1 FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'site_daily_notes' AND column_name = 'photos'
-    ) AS ok`) as { ok?: boolean }[];
-  photosColumn = Boolean(rows[0]?.ok);
-  return photosColumn;
+function idsOf(photoId: string | null | undefined, extra: string[] = []): string[] {
+  const list = extra.filter((id) => typeof id === 'string' && MEDIA_KEY.test(id));
+  if (list.length) return list;
+  return photoId && MEDIA_KEY.test(photoId) ? [photoId] : [];
 }
 
 function authorized(req: Request) {
@@ -44,6 +55,20 @@ function authorized(req: Request) {
 
 function manilaToday() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Manila' }).format(new Date());
+}
+
+function serialise(row: any, ids: string[]) {
+  return {
+    id: row.id,
+    date: row.note_date,
+    body: row.body,
+    location: row.location,
+    photos: ids.map((id) => `/api/today?media=${id}`),
+    photoIds: ids,
+    photoUrl: ids.length ? `/api/today?media=${ids[0]}` : null,
+    publishedAt: row.published_at,
+    updatedAt: row.updated_at,
+  };
 }
 
 export default async function handler(req: Request, res: Response) {
@@ -69,35 +94,31 @@ export default async function handler(req: Request, res: Response) {
 
       const requested = Number(req.query.limit);
       const limit = Number.isFinite(requested) && requested > 0 ? Math.min(Math.floor(requested), 60) : 14;
-      const withPhotos = await supportsPhotos(sql);
-      const rows = withPhotos
-        ? await sql`
-            SELECT id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
-                   photo_id, photos, published_at, updated_at
-            FROM public.site_daily_notes
-            ORDER BY note_date DESC
-            LIMIT ${limit}`
-        : await sql`
-            SELECT id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
-                   photo_id, published_at, updated_at
-            FROM public.site_daily_notes
-            ORDER BY note_date DESC
-            LIMIT ${limit}`;
+      const rows = (await sql`
+        SELECT id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
+               photo_id, published_at, updated_at
+        FROM public.site_daily_notes
+        ORDER BY note_date DESC
+        LIMIT ${limit}`) as any[];
+
+      const extras = new Map<string, string[]>();
+      if (rows.length && (await hasPhotoTable(sql))) {
+        const links = (await sql`
+          SELECT p.note_id, p.media_id
+          FROM public.site_note_photos p
+          WHERE p.note_id IN (
+            SELECT id FROM public.site_daily_notes ORDER BY note_date DESC LIMIT ${limit}
+          )
+          ORDER BY p.note_id, p.position`) as { note_id: string; media_id: string }[];
+        for (const link of links) {
+          const list = extras.get(link.note_id) ?? [];
+          list.push(link.media_id);
+          extras.set(link.note_id, list);
+        }
+      }
+
       return res.status(200).json({
-        notes: rows.map(row => {
-          const ids = photoIds(row);
-          return {
-            id: row.id,
-            date: row.note_date,
-            body: row.body,
-            location: row.location,
-            photos: ids.map(id => `/api/today?media=${id}`),
-            photoIds: ids,
-            photoUrl: ids.length ? `/api/today?media=${ids[0]}` : null,
-            publishedAt: row.published_at,
-            updatedAt: row.updated_at,
-          };
-        }),
+        notes: rows.map((row) => serialise(row, idsOf(row.photo_id, extras.get(row.id) ?? []))),
       });
     }
 
@@ -107,26 +128,20 @@ export default async function handler(req: Request, res: Response) {
     }
     if (!authorized(req)) return res.status(401).json({ error: 'Enter a valid publishing key.' });
 
-    // One-time, idempotent setup so a note can hold several photos. Called from
-    // the admin buttons, so the owner never has to open a SQL console.
-    if (req.method === 'POST' && req.body?.action === 'enable-multi-photo') {
-      await sql`ALTER TABLE public.site_daily_notes
-        ADD COLUMN IF NOT EXISTS photos jsonb NOT NULL DEFAULT '[]'::jsonb`;
-      await sql`UPDATE public.site_daily_notes
-        SET photos = jsonb_build_array(photo_id)
-        WHERE photo_id IS NOT NULL AND jsonb_array_length(photos) = 0`;
-      photosColumn = true;
-      return res.status(200).json({ ok: true });
-    }
-
     if (req.method === 'DELETE') {
       const id = typeof req.body?.id === 'string' ? req.body.id : req.query.id;
       if (typeof id !== 'string' || !id) return res.status(400).json({ error: 'Choose a note to delete.' });
-      const withPhotos = await supportsPhotos(sql);
-      const [removed] = withPhotos
-        ? await sql`DELETE FROM public.site_daily_notes WHERE id = ${id} RETURNING photo_id, photos`
-        : await sql`DELETE FROM public.site_daily_notes WHERE id = ${id} RETURNING photo_id`;
-      const orphaned = photoIds(removed);
+
+      let orphaned: string[] = [];
+      if (await hasPhotoTable(sql)) {
+        const links = (await sql`
+          SELECT media_id FROM public.site_note_photos WHERE note_id = ${id}`) as { media_id: string }[];
+        await sql`DELETE FROM public.site_note_photos WHERE note_id = ${id}`;
+        orphaned = links.map((link) => link.media_id);
+      }
+      const [removed] = (await sql`
+        DELETE FROM public.site_daily_notes WHERE id = ${id} RETURNING photo_id`) as any[];
+      orphaned = [...new Set([...orphaned, ...idsOf(removed?.photo_id)])];
       for (const mediaId of orphaned) {
         await sql`DELETE FROM public.site_daily_media WHERE id = ${mediaId}`;
       }
@@ -172,11 +187,9 @@ export default async function handler(req: Request, res: Response) {
       uploadedKey = stored.key;
     }
 
-    const withPhotosColumn = await supportsPhotos(sql);
-    const [existing] = withPhotosColumn
-      ? await sql`SELECT id, photo_id, photos FROM public.site_daily_notes WHERE note_date = ${noteDate}::date`
-      : await sql`SELECT id, photo_id FROM public.site_daily_notes WHERE note_date = ${noteDate}::date`;
-    const existingIds = photoIds(existing);
+    const [existing] = (await sql`
+      SELECT id, photo_id FROM public.site_daily_notes WHERE note_date = ${noteDate}::date`) as any[];
+    const existingIds = idsOf(existing?.photo_id);
 
     // `photos` is the full desired list: existing ids to keep, plus new uploads.
     let finalIds: string[];
@@ -203,38 +216,28 @@ export default async function handler(req: Request, res: Response) {
     }
     finalIds = finalIds.slice(0, MAX_PHOTOS);
 
+    if (finalIds.length > 1) await ensurePhotoTable(sql);
+
     const id = existing?.id ?? randomUUID();
-    const withPhotos = withPhotosColumn;
+    const [row] = (await sql`
+      INSERT INTO public.site_daily_notes (id, note_date, body, location, photo_id)
+      VALUES (${id}, ${noteDate}::date, ${body}, ${location}, ${finalIds[0] ?? null})
+      ON CONFLICT (note_date) DO UPDATE
+        SET body = EXCLUDED.body,
+            location = EXCLUDED.location,
+            photo_id = EXCLUDED.photo_id,
+            updated_at = now()
+      RETURNING id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
+                photo_id, published_at, updated_at`) as any[];
 
-    if (!withPhotos && finalIds.length > 1) {
-      return res.status(503).json({
-        error: 'This site needs a one-time update before a note can hold more than one photo.',
-        needsMultiPhotoSetup: true,
-      });
+    if (await hasPhotoTable(sql)) {
+      await sql`DELETE FROM public.site_note_photos WHERE note_id = ${row.id}`;
+      for (const [position, mediaId] of finalIds.entries()) {
+        await sql`
+          INSERT INTO public.site_note_photos (note_id, position, media_id)
+          VALUES (${row.id}, ${position}, ${mediaId})`;
+      }
     }
-
-    const [row] = withPhotos
-      ? await sql`
-          INSERT INTO public.site_daily_notes (id, note_date, body, location, photo_id, photos)
-          VALUES (${id}, ${noteDate}::date, ${body}, ${location}, ${finalIds[0] ?? null}, ${JSON.stringify(finalIds)}::jsonb)
-          ON CONFLICT (note_date) DO UPDATE
-            SET body = EXCLUDED.body,
-                location = EXCLUDED.location,
-                photo_id = EXCLUDED.photo_id,
-                photos = EXCLUDED.photos,
-                updated_at = now()
-          RETURNING id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
-                    photo_id, photos, published_at, updated_at`
-      : await sql`
-          INSERT INTO public.site_daily_notes (id, note_date, body, location, photo_id)
-          VALUES (${id}, ${noteDate}::date, ${body}, ${location}, ${finalIds[0] ?? null})
-          ON CONFLICT (note_date) DO UPDATE
-            SET body = EXCLUDED.body,
-                location = EXCLUDED.location,
-                photo_id = EXCLUDED.photo_id,
-                updated_at = now()
-          RETURNING id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
-                    photo_id, published_at, updated_at`;
 
     const kept = new Set(finalIds);
     for (const mediaId of existingIds) {
@@ -243,19 +246,7 @@ export default async function handler(req: Request, res: Response) {
       }
     }
 
-    return res.status(200).json({
-      note: {
-        id: row.id,
-        date: row.note_date,
-        body: row.body,
-        location: row.location,
-        photos: finalIds.map(key => `/api/today?media=${key}`),
-        photoIds: finalIds,
-        photoUrl: finalIds.length ? `/api/today?media=${finalIds[0]}` : null,
-        publishedAt: row.published_at,
-        updatedAt: row.updated_at,
-      },
-    });
+    return res.status(200).json({ note: serialise(row, finalIds) });
   } catch (error) {
     console.error('Daily notes failed', error instanceof Error ? error.message : String(error));
     return res.status(503).json({ error: 'The daily note could not be loaded or saved.' });

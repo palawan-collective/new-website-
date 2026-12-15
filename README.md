@@ -68,10 +68,11 @@ same day updates it. Notes live in their own tables, so the Field Notes
 timeline, RSS feed and sitemap are unaffected. Photos are resized to WebP in
 the browser before upload.
 
-A note can carry up to six photos. They are stored as an ordered list in
-`site_daily_notes.photos` (see `db/003_daily_note_photos.sql`); until that
-migration runs, the API falls back to the older single `photo_id` column and
-refuses multi-photo saves with a clear message instead of failing.
+A note can carry up to six photos. Extra photos live in `site_note_photos`
+(see `db/003_daily_note_photos.sql`), with `site_daily_notes.photo_id` still
+holding the first one so older rows and readers keep working. The API creates
+that table on first use, so no manual migration is needed; the file exists for
+anyone who prefers to create it up front.
 
 ## Stories & admin
 

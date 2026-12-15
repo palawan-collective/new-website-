@@ -55,17 +55,8 @@ export async function publishDailyNote(draft: DailyNoteDraft, key: string): Prom
   return (await readJson(result)).note;
 }
 
-/** One-time setup so a note can hold more than one photo. Idempotent. */
-export async function enableMultiPhotoNotes(key: string): Promise<void> {
+export async function deleteDailyNote(id: string, key: string): Promise<void> {
   const result = await fetch('/api/today', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ action: 'enable-multi-photo' }),
-  });
-  await readJson(result);
-}
-
-export async function deleteDailyNote(id: string, key: string): Promise<void> {  const result = await fetch('/api/today', {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({ id }),
