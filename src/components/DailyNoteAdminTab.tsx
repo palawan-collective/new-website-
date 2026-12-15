@@ -3,6 +3,7 @@ import { Check, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
 import {
   announceDailyNotesUpdated,
   deleteDailyNote,
+  enableMultiPhotoNotes,
   optimizeDailyPhoto,
   publishDailyNote,
   readDailyNotes,
@@ -48,6 +49,7 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
   const [editing, setEditing] = useState<DailyNote | null>(null);
   const [photos, setPhotos] = useState<PhotoSlot[]>([]);
   const [busy, setBusy] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
@@ -119,10 +121,10 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
     if (fileInput.current) fileInput.current.value = '';
   };
 
-  const publish = async () => {
-    if (!body.trim()) { setError('Write the note first.'); return; }
+  const saveNote = async () => {
     setBusy(true);
     setError('');
+    setNeedsSetup(false);
     setStatus('Saving…');
     try {
       const photoPayload = [];
@@ -141,9 +143,33 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
       resetForm();
       setStatus('Published. The homepage band is updated.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not publish the note.');
+      const message = cause instanceof Error ? cause.message : 'Could not publish the note.';
+      setError(message);
+      if (/one-time update/i.test(message)) setNeedsSetup(true);
       setStatus('');
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const publish = async () => {
+    if (!body.trim()) { setError('Write the note first.'); return; }
+    await saveNote();
+  };
+
+  const enableSetup = async () => {
+    setBusy(true);
+    setError('');
+    setStatus('Enabling multiple photos…');
+    try {
+      await enableMultiPhotoNotes(adminKey);
+      setNeedsSetup(false);
+      setStatus('Done. Saving your note…');
+      setBusy(false);
+      await saveNote();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not enable multiple photos.');
+      setStatus('');
       setBusy(false);
     }
   };
@@ -265,6 +291,24 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
 
         {error && <p role="alert" className="text-sm text-[#FF6678]">{error}</p>}
         {status && !error && <p className="text-sm text-[#9ED3A0]">{status}</p>}
+
+        {needsSetup && (
+          <div className="rounded-md border border-[#C4A35A]/40 bg-[#C4A35A]/10 p-3">
+            <p className="text-sm text-[#E8DFC8]">
+              Notes can hold one photo right now. Turn on multiple photos — it is a
+              single click, no SQL.
+            </p>
+            <button
+              type="button"
+              onClick={enableSetup}
+              disabled={busy}
+              className="mt-2 inline-flex items-center gap-2 rounded-md bg-[#C4A35A] px-4 py-2 text-xs font-semibold text-[#080808] hover:bg-[#D2B36D] disabled:opacity-50 cursor-pointer"
+            >
+              <Check className="h-3.5 w-3.5" />
+              Turn on multiple photos
+            </button>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-3 border-t border-[#262B36] pt-4">
           <button

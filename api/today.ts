@@ -15,12 +15,13 @@ function photoIds(row: { photo_id?: string | null; photos?: unknown } | undefine
   return row?.photo_id && MEDIA_KEY.test(row.photo_id) ? [row.photo_id] : [];
 }
 
-// db/003 adds the `photos` column. Until that migration has run, notes keep
-// working on the older single `photo_id` column instead of failing outright.
-let photosColumn: boolean | null = null;
+// db/003 adds the `photos` column. A note can hold several photos once that
+// column exists; until then notes keep working on the older single `photo_id`.
+// Only a positive result is cached, so enabling it takes effect immediately.
+let photosColumn = false;
 
 async function supportsPhotos(sql: any) {
-  if (photosColumn !== null) return photosColumn;
+  if (photosColumn) return true;
   const rows = (await sql`
     SELECT EXISTS (
       SELECT 1 FROM information_schema.columns
@@ -105,6 +106,18 @@ export default async function handler(req: Request, res: Response) {
       return res.status(405).json({ error: 'Method not allowed.' });
     }
     if (!authorized(req)) return res.status(401).json({ error: 'Enter a valid publishing key.' });
+
+    // One-time, idempotent setup so a note can hold several photos. Called from
+    // the admin buttons, so the owner never has to open a SQL console.
+    if (req.method === 'POST' && req.body?.action === 'enable-multi-photo') {
+      await sql`ALTER TABLE public.site_daily_notes
+        ADD COLUMN IF NOT EXISTS photos jsonb NOT NULL DEFAULT '[]'::jsonb`;
+      await sql`UPDATE public.site_daily_notes
+        SET photos = jsonb_build_array(photo_id)
+        WHERE photo_id IS NOT NULL AND jsonb_array_length(photos) = 0`;
+      photosColumn = true;
+      return res.status(200).json({ ok: true });
+    }
 
     if (req.method === 'DELETE') {
       const id = typeof req.body?.id === 'string' ? req.body.id : req.query.id;
@@ -195,7 +208,8 @@ export default async function handler(req: Request, res: Response) {
 
     if (!withPhotos && finalIds.length > 1) {
       return res.status(503).json({
-        error: 'Multi-photo notes need the db/003 migration. Run it, then publish again.',
+        error: 'This site needs a one-time update before a note can hold more than one photo.',
+        needsMultiPhotoSetup: true,
       });
     }
 
