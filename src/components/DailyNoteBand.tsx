@@ -95,8 +95,8 @@ export const DailyNoteBand: React.FC = () => {
           <Dateline note={latest} />
         </div>
 
-        <div className="max-w-[68ch]">
-          <div className="min-w-0">
+        <div>
+          <div className="min-w-0 max-w-[68ch]">
             <Paragraphs body={isLongNote && !expanded ? preview : latest.body} />
             {isLongNote && (
               <button
@@ -119,7 +119,7 @@ export const DailyNoteBand: React.FC = () => {
 
           {photoList.length > 0 && (
             <div
-              className={`mt-6 grid gap-3 ${
+              className={`mt-6 grid max-w-[900px] gap-3 ${
                 photoList.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
               }`}
             >
