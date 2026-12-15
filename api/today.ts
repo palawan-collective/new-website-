@@ -9,37 +9,21 @@ const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'we
 const MEDIA_KEY = /^[a-f0-9-]{36}$/i;
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
-type Sql = any;
-
-// Extra photos live in their own table rather than in a new column on
-// site_daily_notes: the app role can create a table it then owns, but it is not
-// the owner of the notes table and cannot alter it. `photo_id` still holds the
-// first photo, so older readers and older rows keep working unchanged.
-let photoTable: boolean | null = null;
-
-async function hasPhotoTable(sql: Sql) {
-  if (photoTable !== null) return photoTable;
-  const rows = (await sql`
-    SELECT to_regclass('public.site_note_photos') IS NOT NULL AS ok`) as { ok?: boolean }[];
-  photoTable = Boolean(rows[0]?.ok);
-  return photoTable;
+// A note's photographs are stored as media ids in `site_daily_notes.photo_id`,
+// comma separated when there is more than one. The site's database role owns
+// neither the notes table nor the public schema, so it cannot add a column or a
+// table; a text column that already exists is the one place we can grow into.
+// A single id is still a valid value, so older rows need no conversion.
+function idsOf(stored: unknown): string[] {
+  if (typeof stored !== 'string' || !stored.length) return [];
+  return stored
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => MEDIA_KEY.test(id));
 }
 
-async function ensurePhotoTable(sql: Sql) {
-  await sql`
-    CREATE TABLE IF NOT EXISTS public.site_note_photos (
-      note_id text NOT NULL,
-      position integer NOT NULL,
-      media_id text NOT NULL,
-      PRIMARY KEY (note_id, position)
-    )`;
-  photoTable = true;
-}
-
-function idsOf(photoId: string | null | undefined, extra: string[] = []): string[] {
-  const list = extra.filter((id) => typeof id === 'string' && MEDIA_KEY.test(id));
-  if (list.length) return list;
-  return photoId && MEDIA_KEY.test(photoId) ? [photoId] : [];
+function storedFor(ids: string[]) {
+  return ids.length ? ids.join(',') : null;
 }
 
 function authorized(req: Request) {
@@ -101,24 +85,8 @@ export default async function handler(req: Request, res: Response) {
         ORDER BY note_date DESC
         LIMIT ${limit}`) as any[];
 
-      const extras = new Map<string, string[]>();
-      if (rows.length && (await hasPhotoTable(sql))) {
-        const links = (await sql`
-          SELECT p.note_id, p.media_id
-          FROM public.site_note_photos p
-          WHERE p.note_id IN (
-            SELECT id FROM public.site_daily_notes ORDER BY note_date DESC LIMIT ${limit}
-          )
-          ORDER BY p.note_id, p.position`) as { note_id: string; media_id: string }[];
-        for (const link of links) {
-          const list = extras.get(link.note_id) ?? [];
-          list.push(link.media_id);
-          extras.set(link.note_id, list);
-        }
-      }
-
       return res.status(200).json({
-        notes: rows.map((row) => serialise(row, idsOf(row.photo_id, extras.get(row.id) ?? []))),
+        notes: rows.map((row) => serialise(row, idsOf(row.photo_id))),
       });
     }
 
@@ -131,18 +99,9 @@ export default async function handler(req: Request, res: Response) {
     if (req.method === 'DELETE') {
       const id = typeof req.body?.id === 'string' ? req.body.id : req.query.id;
       if (typeof id !== 'string' || !id) return res.status(400).json({ error: 'Choose a note to delete.' });
-
-      let orphaned: string[] = [];
-      if (await hasPhotoTable(sql)) {
-        const links = (await sql`
-          SELECT media_id FROM public.site_note_photos WHERE note_id = ${id}`) as { media_id: string }[];
-        await sql`DELETE FROM public.site_note_photos WHERE note_id = ${id}`;
-        orphaned = links.map((link) => link.media_id);
-      }
       const [removed] = (await sql`
         DELETE FROM public.site_daily_notes WHERE id = ${id} RETURNING photo_id`) as any[];
-      orphaned = [...new Set([...orphaned, ...idsOf(removed?.photo_id)])];
-      for (const mediaId of orphaned) {
+      for (const mediaId of idsOf(removed?.photo_id)) {
         await sql`DELETE FROM public.site_daily_media WHERE id = ${mediaId}`;
       }
       return res.status(200).json({ ok: true, id });
@@ -191,7 +150,7 @@ export default async function handler(req: Request, res: Response) {
       SELECT id, photo_id FROM public.site_daily_notes WHERE note_date = ${noteDate}::date`) as any[];
     const existingIds = idsOf(existing?.photo_id);
 
-    // `photos` is the full desired list: existing ids to keep, plus new uploads.
+    // `photos` is the full desired list: ids to keep, plus new uploads.
     let finalIds: string[];
     const requested = Array.isArray(req.body?.photos) ? req.body.photos.slice(0, MAX_PHOTOS) : null;
     if (requested) {
@@ -214,14 +173,12 @@ export default async function handler(req: Request, res: Response) {
     } else {
       finalIds = existingIds;
     }
-    finalIds = finalIds.slice(0, MAX_PHOTOS);
-
-    if (finalIds.length > 1) await ensurePhotoTable(sql);
+    finalIds = [...new Set(finalIds)].slice(0, MAX_PHOTOS);
 
     const id = existing?.id ?? randomUUID();
     const [row] = (await sql`
       INSERT INTO public.site_daily_notes (id, note_date, body, location, photo_id)
-      VALUES (${id}, ${noteDate}::date, ${body}, ${location}, ${finalIds[0] ?? null})
+      VALUES (${id}, ${noteDate}::date, ${body}, ${location}, ${storedFor(finalIds)})
       ON CONFLICT (note_date) DO UPDATE
         SET body = EXCLUDED.body,
             location = EXCLUDED.location,
@@ -229,15 +186,6 @@ export default async function handler(req: Request, res: Response) {
             updated_at = now()
       RETURNING id, to_char(note_date, 'YYYY-MM-DD') AS note_date, body, location,
                 photo_id, published_at, updated_at`) as any[];
-
-    if (await hasPhotoTable(sql)) {
-      await sql`DELETE FROM public.site_note_photos WHERE note_id = ${row.id}`;
-      for (const [position, mediaId] of finalIds.entries()) {
-        await sql`
-          INSERT INTO public.site_note_photos (note_id, position, media_id)
-          VALUES (${row.id}, ${position}, ${mediaId})`;
-      }
-    }
 
     const kept = new Set(finalIds);
     for (const mediaId of existingIds) {

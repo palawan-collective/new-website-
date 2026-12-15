@@ -68,11 +68,12 @@ same day updates it. Notes live in their own tables, so the Field Notes
 timeline, RSS feed and sitemap are unaffected. Photos are resized to WebP in
 the browser before upload.
 
-A note can carry up to six photos. Extra photos live in `site_note_photos`
-(see `db/003_daily_note_photos.sql`), with `site_daily_notes.photo_id` still
-holding the first one so older rows and readers keep working. The API creates
-that table on first use, so no manual migration is needed; the file exists for
-anyone who prefers to create it up front.
+A note can carry up to six photos, stored as an ordered comma-separated list of
+media ids in `site_daily_notes.photo_id` — a bare id when there is only one, so
+older rows need no conversion. The database role the site connects with owns
+neither that table nor the `public` schema, so it cannot add a column or a new
+table; growing inside the existing text column is the one change that needs no
+migration and no owner rights.
 
 ## Stories & admin
 
@@ -115,8 +116,7 @@ Auth for writes: `Authorization: Bearer <STORY_ADMIN_PIN>` or
 
 ```
 api/            Vercel serverless handlers (stories, gallery, site-config)
-db/             001_story_publishing.sql, 002_daily_notes.sql,
-                003_daily_note_photos.sql (Neon schema)
+db/             001_story_publishing.sql, 002_daily_notes.sql (Neon schema)
 docs/           Story workflow guide + worked SUSI example
 public/         Static assets
 src/
