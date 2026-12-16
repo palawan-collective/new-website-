@@ -65,6 +65,13 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
             </button>
           </div>
           {copyStatus && <p role="status" className="mt-2 text-sm">{copyStatus}</p>}
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
+            <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#785820] dark:text-[#DBB96E]">Verify our work</span>
+            <a href="#timeline" className={`inline-flex min-h-11 items-center text-sm ${textLink}`}>Field notes</a>
+            <a href="#gallery" className={`inline-flex min-h-11 items-center text-sm ${textLink}`}>Work photos</a>
+            <a href="https://github.com/palawan-collective" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center text-sm ${textLink}`}>Source code ↗</a>
+            <span className="text-sm opacity-70">Palawan, Philippines — serving clients locally and remotely</span>
+          </div>
         </section>
 
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 py-6">

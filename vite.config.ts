@@ -5,8 +5,6 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-import { cloudflare } from "@cloudflare/vite-plugin";
-
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss(), {
@@ -54,7 +52,7 @@ export default defineConfig(() => {
           );
         });
       },
-    }, cloudflare()],
+    }],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
