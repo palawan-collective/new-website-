@@ -339,6 +339,19 @@ export default function App() {
     });
   }, [sortedStories, activeCategory, searchQuery]);
 
+  // The newest featured story gets a full spotlight above the timeline, so a
+  // visitor immediately sees where to start. Hidden while filtering or searching.
+  const spotlightStory = useMemo(() => {
+    if (activeCategory !== 'all' || searchQuery.trim()) return null;
+    return publicStories
+      .filter((story) => story.visible !== false && story.featured)
+      .sort((a, b) => b.isoDate.localeCompare(a.isoDate))[0] ?? null;
+  }, [publicStories, activeCategory, searchQuery]);
+
+  const timelineStories = spotlightStory
+    ? filteredStories.filter((story) => story.id !== spotlightStory.id)
+    : filteredStories;
+
   const isDark = theme === 'dark';
   const prefersReducedMotion = useReducedMotion();
 
@@ -698,6 +711,50 @@ export default function App() {
             </div>
           </div>
 
+          {/* Featured spotlight: the newest featured story, shown big above the list */}
+          {spotlightStory && (
+            <motion.article
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.4, ease: 'easeOut' }}
+              className="mt-8 overflow-hidden rounded-xl border border-[#D4CBB8] bg-[#ECE4D4] dark:border-[#C4A35A]/30 dark:bg-[#0D1117]"
+            >
+              <a
+                href={storyPath(spotlightStory.id)}
+                className="group grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] focus-visible:outline-2 focus-visible:outline-[#D6001C]"
+              >
+                <div className="relative order-1 min-h-[220px] bg-[#F5F0E6] dark:bg-[#080808] md:order-2 md:min-h-[340px]">
+                  {spotlightStory.media?.kind === 'image' ? (
+                    <StoryMedia media={spotlightStory.media} className="absolute inset-0 h-full w-full object-cover" />
+                  ) : storyCovers[spotlightStory.id] ? (
+                    <img {...storyCovers[spotlightStory.id]} loading="eager" className="absolute inset-0 h-full w-full object-cover" />
+                  ) : null}
+                </div>
+                <div className="order-2 flex flex-col justify-center p-6 sm:p-8 md:order-1 md:p-10">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D6001C] dark:text-[#FF5369] sm:text-[11px]">
+                    Featured story · {spotlightStory.dateLabel}
+                  </p>
+                  <h3 className="mt-3 font-display text-3xl font-semibold leading-[1.06] text-[#161513] transition-colors group-hover:text-[#D6001C] dark:text-[#E8DFC8] dark:group-hover:text-[#FF5369] sm:text-4xl lg:text-[2.6rem]">
+                    {spotlightStory.title}
+                  </h3>
+                  <p className="mt-4 max-w-[52ch] text-[15px] leading-relaxed text-[#3B362F] dark:text-[#CFC6B2] sm:text-base">
+                    {spotlightStory.summary}
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[#5A5347] dark:text-[#9E9482]">
+                    <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{spotlightStory.location}</span>
+                    <span>{spotlightStory.readTime}</span>
+                    <span>{spotlightStory.issueNumber}</span>
+                  </div>
+                  <span className="mt-6 inline-flex w-fit items-center gap-2 rounded-md bg-[#D6001C] px-4 py-2.5 text-sm font-semibold text-[#F5EFE2] transition-colors group-hover:bg-[#B60212]">
+                    Read the full story
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </div>
+              </a>
+            </motion.article>
+          )}
+
           {/* Forgejo-style Vertical Spine Timeline — Unified Motion Spine on Mobile, Tablet & Desktop */}
           <div className="mt-10 sm:mt-12">
             {filteredStories.length === 0 ? (
@@ -722,8 +779,8 @@ export default function App() {
               </div>
             ) : (
               <ol className="relative">
-                {filteredStories.map((story, idx) => {
-                  const isLast = idx === filteredStories.length - 1;
+                {timelineStories.map((story, idx) => {
+                  const isLast = idx === timelineStories.length - 1;
                   const isNow = story.era === 'Now';
 
                   return (
