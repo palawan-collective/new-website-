@@ -26,7 +26,7 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
   }
 
   return (
-    <footer id="site-footer" className="border-t border-[#DED5C3] bg-[#F5F0E6] dark:border-[#282520] dark:bg-[#0C0B0A]">
+    <footer id="site-footer" data-analytics-section="footer" className="border-t border-[#DED5C3] bg-[#F5F0E6] dark:border-[#282520] dark:bg-[#0C0B0A]">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
         <section aria-labelledby="workflow-heading" className="grid items-center gap-7 py-10 sm:py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-14">
           <div>

@@ -18,7 +18,7 @@ const susiFeatures = [
 
 export function ToolsSection() {
   return (
-    <section id="tools" aria-labelledby="tools-heading" className="mt-12 scroll-mt-28 border-y border-[#CBBFA8] py-8 sm:mt-16 sm:py-10 dark:border-[#39342b]">
+    <section id="tools" data-analytics-section="tools" aria-labelledby="tools-heading" className="mt-12 scroll-mt-28 border-y border-[#CBBFA8] py-8 sm:mt-16 sm:py-10 dark:border-[#39342b]">
       <h2 id="tools-heading" className="font-display text-4xl font-semibold leading-tight sm:text-5xl">Tools for everyday work</h2>
       <div className="mt-6 grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">
         <div className="flex min-w-0 flex-col">

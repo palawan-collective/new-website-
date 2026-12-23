@@ -79,6 +79,7 @@ function ToolListing({ entry }: { entry: ToolEntry }) {
           href={url}
           target="_blank"
           rel="noopener noreferrer"
+          data-analytics-section="tech-stack"
           className={`group ${classes} focus-visible:outline-2 focus-visible:outline-[#D6001C] focus-visible:outline-offset-4`}
         >
           {content}

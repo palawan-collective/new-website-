@@ -85,5 +85,5 @@ export function StoryDeveloperNotes({text,paperMode=true}:{text:string;paperMode
 export function StoryActionLinks({links,paperMode=true}:{links:{label:string;url:string}[];paperMode?:boolean}){
  const safe=links.filter(l=>l.label.trim()&&/^https?:\/\/[^\s]+$/i.test(l.url));
  if(!safe.length)return null;
- return <div className="flex flex-wrap gap-2 my-6">{safe.map((l,i)=><a key={i} href={l.url} target="_blank" rel="noopener noreferrer" className={i===0?'inline-flex items-center gap-2 px-4 py-3 bg-[#D6001C] text-white font-medium text-sm rounded-sm':'inline-flex items-center gap-2 px-4 py-3 border border-current/25 text-sm rounded-sm'}>{l.label}<ArrowUpRight size={15}/></a>)}</div>;
+ return <div className="flex flex-wrap gap-2 my-6" data-analytics-section="story-links">{safe.map((l,i)=><a key={i} href={l.url} target="_blank" rel="noopener noreferrer" className={i===0?'inline-flex items-center gap-2 px-4 py-3 bg-[#D6001C] text-white font-medium text-sm rounded-sm':'inline-flex items-center gap-2 px-4 py-3 border border-current/25 text-sm rounded-sm'}>{l.label}<ArrowUpRight size={15}/></a>)}</div>;
 }

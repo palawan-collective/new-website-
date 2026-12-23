@@ -153,7 +153,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ open, email, onClose
         <p className="mt-4 text-base leading-relaxed">
           Tell us about one task you keep coming back to. We can talk through what should run in the background, what you’d like to review, and when you want to be brought in.
         </p>
-        <a href={`mailto:${email}`} className="field-cta mt-5 w-full">
+        <a href={`mailto:${email}`} className="field-cta mt-5 w-full" data-analytics-section="contact-modal">
           <span>Get in touch</span>
           <Mail className="h-4 w-4" aria-hidden="true" />
         </a>

@@ -51,9 +51,18 @@ Server-only variables (never prefix with `VITE_`, never commit real values —
 | `STORY_PUBLISH_TOKEN` | Scripted publishing | Long random token (server requires ≥ 32 chars); alternative Bearer credential for the same write APIs. |
 
 Local values: `npx vercel env pull .env.local --environment production`
-downloads the variable *names* but writes secrets as `[SENSITIVE]`
-placeholders. Replace those with local-only values (e.g. the Neon connection
-string from the Neon console) before running `vercel dev`.
+downloads the variable *names* but writes secrets as `[SENSITIVE]` placeholders. Replace those with local-only values (e.g. the Neon connection string from the Neon console) before running `vercel dev`.
+
+## Analytics (PostHog)
+
+The site uses PostHog for aggregate product analytics: pageviews, outbound clicks to tools/partners, contact CTA clicks, and contact modal opens. Autocapture and session recording are off; form values are not captured.
+
+To enable:
+1. Create a PostHog project (Cloud US or EU) and copy its project key (starts `phc_`).
+2. Add `VITE_POSTHOG_KEY` to Vercel production (and `VITE_POSTHOG_HOST` for an EU project; it defaults to `https://us.i.posthog.com`).
+3. Redeploy. Vite inlines `VITE_*` values at build time, so an existing deployment needs a fresh build.
+
+The project key is public by design and is not a secret. Leave `VITE_POSTHOG_KEY` empty to disable analytics. The footer privacy notice is defined in `src/data/defaultSite.ts`.
 
 ## Daily note
 
@@ -158,6 +167,7 @@ If a fresh install ever fails to resolve React, add them explicitly.
 
 - ✅ Live site, Neon-backed stories/gallery/site-config APIs, PIN-gated admin
   publishing, discovery feeds (`/rss.xml`, `/sitemap.xml`, `/index.md`).
+- ✅ PostHog analytics (optional; activates when `VITE_POSTHOG_KEY` is set).
 - ✅ Story media (inline WebP images, covers, video embeds) served from Neon.
 - ⚠️ Local `vercel dev` needs real `DATABASE_URL` / PIN values —
   `vercel env pull` only provides `[SENSITIVE]` placeholders.
