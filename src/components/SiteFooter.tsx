@@ -4,7 +4,7 @@ import { workflowInquiry, siteResources } from '../data/workflowInquiry';
 import type { SiteConfig } from '../types/site';
 import { BrandMark } from './BrandMark';
 import { SocialPlatformIcon } from './SocialIcons';
-import { ZERO_TELEMETRY_NOTICE } from '../data/defaultSite';
+import { POSTHOG_NOTICE, ZERO_TELEMETRY_NOTICE } from '../data/defaultSite';
 import { WorkflowInquiryModal } from './WorkflowInquiryModal';
 
 interface SentInquiry {
@@ -21,8 +21,8 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
   const [sentInquiry, setSentInquiry] = useState<SentInquiry | null>(null);
   const textLink = 'underline decoration-current/35 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D6001C]';
   const privacyNotice = import.meta.env.VITE_POSTHOG_KEY
-    ? footer.privacyNotice
-    : ZERO_TELEMETRY_NOTICE;
+      ? POSTHOG_NOTICE
+      : ZERO_TELEMETRY_NOTICE;
 
   async function copyContext() {
     setCopyStatus('Copying context…');
