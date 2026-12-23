@@ -1,3 +1,5 @@
+import type { StoryEntry } from '../types/site';
+
 export interface DailyNote {
   id: string;
   date: string;
@@ -31,6 +33,61 @@ export interface DailyNoteDraft {
 }
 
 export const DAILY_NOTES_UPDATED = 'merqato:daily-notes-updated';
+
+function slugifyStoryTitle(value: string) {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 70)
+    .replace(/-+$/g, '');
+}
+
+/** Build a Field Notes story from a daily note; the server attaches its photos. */
+export function buildStoryFromDailyNote(
+  note: DailyNote,
+  title: string,
+  issueNumber: string,
+  existingIds: Iterable<string> = [],
+): StoryEntry {
+  const isoDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Manila' }).format(new Date());
+  const paragraphs = note.body
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const wordCount = paragraphs.join(' ').split(/\s+/).filter(Boolean).length;
+  const firstParagraph = paragraphs[0] ?? note.body.trim();
+  const summary = firstParagraph.length <= 180
+    ? firstParagraph
+    : firstParagraph.slice(0, 177).replace(/\s+\S*$/, '') + '…';
+  const taken = new Set(existingIds);
+  const base = slugifyStoryTitle(title) || `daily-note-${note.date}`;
+  let id = base;
+  for (let suffix = 2; taken.has(id); suffix += 1) {
+    id = `${base.slice(0, 70)}-${suffix}`.slice(0, 100);
+  }
+  return {
+    id,
+    issueNumber,
+    dateLabel: new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(`${isoDate}T00:00:00Z`)),
+    isoDate,
+    location: note.location.trim() || 'Palawan Island',
+    era: 'Platform',
+    category: 'merqato-platform',
+    tags: ['field-note', 'merqato'],
+    title: title.trim(),
+    summary,
+    readTime: `${Math.max(2, Math.ceil(wordCount / 160))} min read`,
+    illustration: 'hospitality-ledger',
+    pullQuote: '',
+    paragraphs,
+    bodyMarkdown: paragraphs.join('\n\n'),
+    fieldNotes: [],
+  };
+}
 
 async function readJson(result: Response) {
   const body = result.headers.get('content-type')?.includes('application/json')

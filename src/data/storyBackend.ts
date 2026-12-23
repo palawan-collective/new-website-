@@ -32,6 +32,21 @@ export async function writeServerStory(story: StoryEntry, action: StoryAction, k
   return (await readResponse(result)).story;
 }
 
+/** Turn a published daily note into a full Field Notes story (photos included). */
+export async function promoteDailyNoteToStory(
+  noteId: string,
+  story: StoryEntry,
+  key: string,
+  removeNote = true,
+): Promise<{ story: StoryEntry; noteRemoved: boolean }> {
+  const result = await fetch('/api/stories', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ action: 'promote-note', noteId, story, removeNote }),
+  });
+  return (await readResponse(result)) as { story: StoryEntry; noteRemoved: boolean };
+}
+
 async function readResponse(result: Response) {
   const body = result.headers.get('content-type')?.includes('application/json') ? await result.json() : null;
   if (!result.ok || !body) throw new Error(body?.error ?? 'The story server is unavailable.');

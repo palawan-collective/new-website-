@@ -435,6 +435,68 @@ async function stories(request: Request, env: Env, url: URL) {
     return json({ url: '/api/stories?media=' + key });
   }
 
+  // Move a daily note into Field Notes as a published story. Its photos are
+  // copied into story-owned media so the story keeps working after the note is
+  // removed; the note row is deleted unless removeNote is explicitly false.
+  if (action === 'promote-note') {
+    const noteId = typeof body?.noteId === 'string' ? body.noteId : '';
+    const note = noteId
+      ? await env.DB.prepare('SELECT id, note_date, body, location, photo_id FROM site_daily_notes WHERE id = ?').bind(noteId).first()
+      : null;
+    if (!note) return json({ error: 'That daily note was not found.' }, 404);
+
+    const incoming = body?.story && typeof body.story === 'object' ? body.story : {};
+    const isoDate = dateKey.test(String(incoming.isoDate ?? '')) ? incoming.isoDate : manilaToday();
+    const photoIds = idsOf(note.photo_id);
+    const alt = typeof incoming.mediaAlt === 'string' && incoming.mediaAlt.trim()
+      ? incoming.mediaAlt.trim()
+      : `Photograph from the daily note, ${note.location || 'Palawan'}`;
+    const photo = (id: string) => ({ kind: 'image', alt, source: { kind: 'url', url: `/api/stories?media=${id}` } });
+    const candidate = {
+      ...incoming,
+      isoDate,
+      visible: true,
+      media: photoIds.length ? photo(photoIds[0]) : undefined,
+      gallery: photoIds.length > 1 ? photoIds.slice(1).map(photo) : undefined,
+    };
+    const problems = validStory(candidate, true);
+    if (problems.length || JSON.stringify(candidate).length > 1_500_000) {
+      return json({
+        error: 'Check the story title, summary, content, and media.',
+        problems: problems.length ? problems : ['size'],
+      }, 400);
+    }
+
+    const copied: string[] = [];
+    for (const sourceId of photoIds) {
+      const object = await env.MEDIA.get(`m/${sourceId}`);
+      if (!object) continue;
+      const mime = (object.httpMetadata?.contentType as string) ?? 'image/webp';
+      const bytes = new Uint8Array(await object.arrayBuffer());
+      copied.push(await putMedia(env, randomUUID(), 'story', mime, bytes));
+    }
+    const story = {
+      ...candidate,
+      media: copied.length ? { kind: 'image', alt, source: { kind: 'url', url: copied[0] } } : undefined,
+      gallery: copied.length > 1
+        ? copied.slice(1).map((url) => ({ kind: 'image', alt, source: { kind: 'url', url } }))
+        : undefined,
+      visible: true,
+    };
+    const payload = JSON.stringify(story);
+    await env.DB.prepare(
+      `INSERT INTO site_stories (id, draft, published, updated_at) VALUES (?, ?, ?, datetime('now'))
+       ON CONFLICT (id) DO UPDATE SET draft = excluded.draft, published = excluded.published, updated_at = datetime('now')`,
+    ).bind(story.id, payload, payload).run();
+
+    const removeNote = body?.removeNote !== false;
+    if (removeNote) {
+      await env.DB.prepare('DELETE FROM site_daily_notes WHERE id = ?').bind(note.id).run();
+      await dropMedia(env, photoIds);
+    }
+    return json({ story, noteRemoved: removeNote });
+  }
+
   const problems = ['draft', 'publish', 'unpublish'].includes(action) ? validStory(story, action === 'publish') : ['action'];
   if (problems.length || JSON.stringify(story).length > 1_500_000) {
     return json({

@@ -583,7 +583,17 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* TAB 0: DAILY NOTE — short first-person entry shown under the header */}
           <div className={activeTab === 'today' ? undefined : 'hidden'}>
-            <DailyNoteAdminTab adminKey={publishingKey} onNotify={notify} />
+            <DailyNoteAdminTab
+              adminKey={publishingKey}
+              onNotify={notify}
+              onStoryChanged={async () => {
+                try {
+                  const remote = await readServerStories(publishingKey);
+                  setServerStories(remote);
+                  await onServerStoriesChanged();
+                } catch { /* saved; the list reloads next time the admin opens */ }
+              }}
+            />
           </div>
 
           {/* TAB 1: STORIES & TIMELINE */}
