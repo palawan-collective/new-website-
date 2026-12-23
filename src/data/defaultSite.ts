@@ -9,6 +9,9 @@ export const CATEGORY_LABELS: Record<StoryCategory | 'all', string> = {
   'permitting-lgu': 'Permits & Governance',
 };
 
+export const ZERO_TELEMETRY_NOTICE =
+  'Open-Source & Zero-Telemetry Notice: Published using open web standards with zero third-party analytics trackers, zero Google or Gemini API keys, and full RSS / Markdown portability.';
+
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   header: {
     brandMain: 'merQato',
@@ -195,7 +198,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     regulatoryDisclaimer:
       'Regulatory & Field Disclaimer: Articles regarding DENR Environmental Compliance Certificates (ECC), LGU permitting, SEC registration, BIR compliance, and solar microgrid builds document firsthand operational experience in the Philippines and do not constitute formal legal, tax, or licensed engineering advice.',
     privacyNotice:
-      'Open-Source & Zero-Telemetry Notice: Published using open web standards with zero third-party analytics trackers, zero Google or Gemini API keys, and full RSS / Markdown portability.',
+      'Privacy & Analytics Notice: This site uses PostHog, a product analytics tool, to understand aggregate visits and which pages and tools are useful. We use cookies/local storage to count visits accurately; session recording is off and form values are not captured. We do not use analytics for advertising or sell this data.',
     socials: [
       {
         id: 'soc-linkedin',

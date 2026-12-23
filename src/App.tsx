@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdminBackoffice } from './components/AdminBackoffice';
+import { trackAnchorClick, trackEvent } from './analytics';
 import { BrandMark, GoldenArcBackdrop } from './components/BrandMark';
 import { StoryPage } from './components/StoryPage';
 import { readServerStories } from './data/storyBackend';
@@ -280,6 +281,21 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
   adminOpenRef.current=adminOpen;
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest('a');
+      if (anchor instanceof HTMLAnchorElement) trackAnchorClick(anchor);
+    };
+    // Capture phase so clicks inside modals (which stop propagation) are still tracked.
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+
+  useEffect(() => {
+    if (contactOpen) trackEvent('contact_modal_open');
+  }, [contactOpen]);
 
   useEffect(() => {
     const isDark = theme === 'dark';
@@ -997,8 +1013,8 @@ export default function App() {
               </h2>
               <p className="mt-4 text-[15px] leading-relaxed text-[#3B362F] dark:text-[#C8BEA8] max-w-[62ch]">
                 This landing page and story timeline run purely on static, inspectable code with
-                zero proprietary ICM (Interpretable Context Methodology) keys, zero ad trackers, and
-                full Markdown/RSS portability. If you are building off-grid hospitality, navigating
+                zero proprietary ICM (Interpretable Context Methodology) keys, no ad trackers, and
+                privacy-focused product analytics, with full Markdown/RSS portability. If you are building off-grid hospitality, navigating
                 Palawan compliance, or hardening your own data stack, let’s compare notes.
               </p>
             </div>

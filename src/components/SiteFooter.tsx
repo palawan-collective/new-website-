@@ -4,6 +4,7 @@ import { workflowInquiry, siteResources } from '../data/workflowInquiry';
 import type { SiteConfig } from '../types/site';
 import { BrandMark } from './BrandMark';
 import { SocialPlatformIcon } from './SocialIcons';
+import { ZERO_TELEMETRY_NOTICE } from '../data/defaultSite';
 
 export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: () => void }) {
   const { footer, header } = config;
@@ -12,6 +13,9 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
   const body = encodeURIComponent(workflowInquiry.prompts.join('\r\n\r\n'));
   const [copyStatus, setCopyStatus] = useState('');
   const textLink = 'underline decoration-current/35 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D6001C]';
+  const privacyNotice = import.meta.env.VITE_POSTHOG_KEY
+    ? footer.privacyNotice
+    : ZERO_TELEMETRY_NOTICE;
 
   async function copyContext() {
     setCopyStatus('Copying context…');
@@ -26,7 +30,7 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
   }
 
   return (
-    <footer id="site-footer" className="border-t border-[#DED5C3] bg-[#F5F0E6] dark:border-[#282520] dark:bg-[#0C0B0A]">
+    <footer id="site-footer" data-analytics-section="footer" className="border-t border-[#DED5C3] bg-[#F5F0E6] dark:border-[#282520] dark:bg-[#0C0B0A]">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
         <section aria-labelledby="workflow-heading" className="grid items-center gap-7 py-10 sm:py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-14">
           <div>
@@ -97,7 +101,7 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
         <details className="border-t border-current/20 py-3 text-sm">
           <summary className="w-fit cursor-pointer">Field Notes disclaimer · Privacy &amp; open standards</summary>
           <div className="mt-3 max-w-[72ch] space-y-2 leading-relaxed">
-            <p>{footer.regulatoryDisclaimer}</p><p>{footer.privacyNotice}</p>
+            <p>{footer.regulatoryDisclaimer}</p><p>{privacyNotice}</p>
           </div>
         </details>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-current/20 py-3 text-xs">
