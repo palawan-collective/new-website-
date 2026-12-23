@@ -48,6 +48,21 @@ CREATE TABLE IF NOT EXISTS site_gallery_photos (
   position INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS site_inquiries (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  task TEXT NOT NULL,
+  task_label TEXT NOT NULL,
+  description TEXT NOT NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  whatsapp TEXT NOT NULL DEFAULT '',
+  emailed INTEGER NOT NULL DEFAULT 0,
+  ip_hash TEXT NOT NULL DEFAULT ''
+);
+
 CREATE INDEX IF NOT EXISTS site_gallery_position ON site_gallery_photos (position, id);
 CREATE INDEX IF NOT EXISTS site_daily_recent ON site_daily_notes (note_date DESC);
 CREATE INDEX IF NOT EXISTS site_stories_updated ON site_stories (updated_at DESC);
+CREATE INDEX IF NOT EXISTS site_inquiries_created ON site_inquiries (created_at DESC);
+CREATE INDEX IF NOT EXISTS site_inquiries_ip ON site_inquiries (ip_hash, created_at);

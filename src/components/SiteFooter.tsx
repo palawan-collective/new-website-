@@ -1,17 +1,24 @@
 import { useState } from 'react';
-import { ArrowRight, Copy, Settings } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Copy, Settings } from 'lucide-react';
 import { workflowInquiry, siteResources } from '../data/workflowInquiry';
 import type { SiteConfig } from '../types/site';
 import { BrandMark } from './BrandMark';
 import { SocialPlatformIcon } from './SocialIcons';
 import { ZERO_TELEMETRY_NOTICE } from '../data/defaultSite';
+import { WorkflowInquiryModal } from './WorkflowInquiryModal';
+
+interface SentInquiry {
+  name: string;
+  email: string;
+  whatsapp: boolean;
+}
 
 export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: () => void }) {
   const { footer, header } = config;
   const email = header.contactEmail;
-  const subject = encodeURIComponent(workflowInquiry.subject);
-  const body = encodeURIComponent(workflowInquiry.prompts.join('\r\n\r\n'));
   const [copyStatus, setCopyStatus] = useState('');
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [sentInquiry, setSentInquiry] = useState<SentInquiry | null>(null);
   const textLink = 'underline decoration-current/35 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D6001C]';
   const privacyNotice = import.meta.env.VITE_POSTHOG_KEY
     ? footer.privacyNotice
@@ -30,6 +37,7 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
   }
 
   return (
+<>
     <footer id="site-footer" data-analytics-section="footer" className="border-t border-[#DED5C3] bg-[#F5F0E6] dark:border-[#282520] dark:bg-[#0C0B0A]">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
         <section aria-labelledby="workflow-heading" className="grid items-center gap-7 py-10 sm:py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-14">
@@ -37,11 +45,26 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
             <h2 id="workflow-heading" className="max-w-[18ch] font-display text-4xl font-semibold leading-[1.03] tracking-tight sm:text-5xl lg:text-6xl">{workflowInquiry.title}</h2>
             <p className="mt-4 max-w-[43ch] text-base leading-relaxed sm:text-lg">{workflowInquiry.description}</p>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-              <a className="field-cta" data-action="draft-workflow-inquiry" href={`mailto:${email}?subject=${subject}&body=${body}`}>
+              <button
+                type="button"
+                className="field-cta"
+                data-action="draft-workflow-inquiry"
+                aria-haspopup="dialog"
+                onClick={() => setInquiryOpen(true)}
+              >
                 <span>Discuss a workflow</span><ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </a>
+              </button>
               <a className={`inline-flex min-h-11 items-center text-sm ${textLink}`} href="#icm">What are ICM files?</a>
             </div>
+            {sentInquiry && (
+              <p role="status" className="mt-4 flex max-w-[46ch] items-start gap-2 rounded-md border border-[#B9D6C2] bg-[#EEF6F0] px-3.5 py-3 text-sm leading-relaxed text-[#1D4B2C] dark:border-[#2E5A3C] dark:bg-[#122016] dark:text-[#B7E4C4]">
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+                <span>
+                  Thank you, {sentInquiry.name.split(/\s+/)[0] || sentInquiry.name}. Your request is with us — we’ll reply to {sentInquiry.email}
+                  {sentInquiry.whatsapp ? ' or on WhatsApp' : ''} within one business day.
+                </span>
+              </p>
+            )}
           </div>
           <img src="/assets/field-notes/closing-notebook.webp" alt="An ink-drawn notebook opens into a coastline, joined by a crimson thread."
             width={990} height={660} loading="lazy" decoding="async" className="block h-auto w-full" />
@@ -111,5 +134,15 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
         </div>
       </div>
     </footer>
+    <WorkflowInquiryModal
+      open={inquiryOpen}
+      email={email}
+      onClose={() => setInquiryOpen(false)}
+      onSuccess={(result) => {
+        setInquiryOpen(false);
+        setSentInquiry(result);
+      }}
+    />
+    </>
   );
 }

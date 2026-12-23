@@ -2,16 +2,20 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
 import {
   announceDailyNotesUpdated,
+  buildStoryFromDailyNote,
   deleteDailyNote,
   optimizeDailyPhoto,
   publishDailyNote,
   readDailyNotes,
   type DailyNote,
 } from '../data/dailyNotes';
+import { promoteDailyNoteToStory, readServerStories } from '../data/storyBackend';
 
 interface Props {
   adminKey: string;
   onNotify: (message: string) => void;
+  /** Called after a daily note has also been published as a Field Notes story. */
+  onStoryChanged?: () => Promise<void> | void;
 }
 
 interface PhotoSlot {
@@ -38,8 +42,10 @@ const prettyTime = (iso: string) =>
   new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
     .format(new Date(iso));
 
-export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
+export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify, onStoryChanged }) => {
   const [notes, setNotes] = useState<DailyNote[]>([]);
+  const [toStory, setToStory] = useState(false);
+  const [storyTitle, setStoryTitle] = useState('');
   const [body, setBody] = useState('');
   const [location, setLocation] = useState(() => {
     try { return localStorage.getItem(LOCATION_STORAGE_KEY) ?? 'El Nido, Palawan'; } catch { return 'El Nido, Palawan'; }
@@ -64,6 +70,8 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
 
   const resetForm = () => {
     setEditing(null);
+    setToStory(false);
+    setStoryTitle('');
     setBody('');
     setDate(todayInManila());
     setPhotos([]);
@@ -74,6 +82,8 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
 
   const startEdit = (note: DailyNote) => {
     setEditing(note);
+    setToStory(false);
+    setStoryTitle('');
     setBody(note.body);
     setDate(note.date);
     setLocation(note.location || location);
@@ -120,6 +130,10 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
   };
 
   const saveNote = async () => {
+    if (toStory && !storyTitle.trim()) {
+      setError('Add a title for the Field Notes story.');
+      return;
+    }
     setBusy(true);
     setError('');
     setStatus('Saving…');
@@ -132,13 +146,30 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
           photoPayload.push(optimized);
         }
       }
-      await publishDailyNote({ body, location, date, photos: photoPayload }, adminKey);
+      const saved = await publishDailyNote({ body, location, date, photos: photoPayload }, adminKey);
       try { localStorage.setItem(LOCATION_STORAGE_KEY, location); } catch { /* optional */ }
+      let movedStoryTitle = '';
+      if (toStory) {
+        setStatus('Moving the note to Field Notes…');
+        const existing = await readServerStories(adminKey);
+        const nextIssue = Math.max(0, ...existing.map((story) => Number(story.issueNumber.match(/\d+/)?.[0] ?? 0))) + 1;
+        const story = buildStoryFromDailyNote(
+          saved,
+          storyTitle,
+          `N° ${String(nextIssue).padStart(2, '0')}`,
+          existing.map((item) => item.id),
+        );
+        const promoted = await promoteDailyNoteToStory(saved.id, story, adminKey, true);
+        movedStoryTitle = promoted.story.title;
+        try { await onStoryChanged?.(); } catch { /* saved; the timeline refreshes on next load */ }
+      }
       announceDailyNotesUpdated();
       await reload();
-      onNotify('Daily note published.');
+      onNotify(movedStoryTitle ? 'Daily note moved to Field Notes as a story.' : 'Daily note published.');
       resetForm();
-      setStatus('Published. The homepage band is updated.');
+      setStatus(movedStoryTitle
+        ? `Moved to Field Notes as “${movedStoryTitle}” — it is no longer in Daily notes.`
+        : 'Published. The homepage band is updated.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not publish the note.');
       setStatus('');
@@ -267,6 +298,38 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
           )}
         </div>
 
+        <div className="space-y-3 rounded-md border border-[#2D3340] bg-[#080808] p-3">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={toStory}
+              disabled={busy}
+              onChange={(event) => setToStory(event.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#C4A35A] cursor-pointer"
+            />
+            <span>
+              <span className="block text-sm font-medium text-[#E8DFC8]">Move to Field Notes as a full story</span>
+              <span className="mt-0.5 block text-xs text-[#9E9482]">
+                Publishes this note and all its photos as a story dated today ({prettyDate(todayInManila())}), then removes it from Daily notes.
+              </span>
+            </span>
+          </label>
+          {toStory && (
+            <label className="block text-xs font-medium text-[#9E9482]">
+              Story title
+              <input
+                type="text"
+                value={storyTitle}
+                maxLength={140}
+                disabled={busy}
+                onChange={(event) => setStoryTitle(event.target.value)}
+                placeholder="Give the story a title"
+                className={`mt-1.5 ${field}`}
+              />
+            </label>
+          )}
+        </div>
+
         {error && <p role="alert" className="text-sm text-[#FF6678]">{error}</p>}
         {status && !error && <p className="text-sm text-[#9ED3A0]">{status}</p>}
 
@@ -278,7 +341,9 @@ export const DailyNoteAdminTab: React.FC<Props> = ({ adminKey, onNotify }) => {
             className="inline-flex items-center gap-2 rounded-md bg-[#C4A35A] px-5 py-2.5 text-sm font-semibold text-[#080808] hover:bg-[#D2B36D] disabled:opacity-50 cursor-pointer"
           >
             <Check className="h-4 w-4" />
-            {editing ? 'Update note' : 'Publish note'}
+            {toStory
+              ? (editing ? 'Update & move to story' : 'Publish & move to story')
+              : (editing ? 'Update note' : 'Publish note')}
           </button>
           {editing && (
             <span className="text-xs text-[#9E9482]">

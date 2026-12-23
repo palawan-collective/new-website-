@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Copy, Download, Mail, X } from 'lucide-react';
+import { Check, Copy, Download, X } from 'lucide-react';
 import { generateRssXml } from '../data/defaultSite';
 import { StoryEntry } from '../types/site';
 
@@ -103,68 +103,6 @@ export const RssModal: React.FC<RssModalProps> = ({ open, stories, onClose }) =>
             <span>Download rss.xml</span>
           </button>
         </div>
-      </div>
-    </div>
-  );
-};
-
-interface ContactModalProps {
-  open: boolean;
-  email: string;
-  onClose: () => void;
-}
-
-export const ContactModal: React.FC<ContactModalProps> = ({ open, email, onClose }) => {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(email);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/75 p-3 sm:p-5"
-      role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" onClick={onClose}>
-      <div className="relative w-full max-w-lg rounded-lg border border-[#D4CBB8] bg-[#F5F0E6] p-5 text-[#161513] sm:p-8 dark:border-[#38352e] dark:bg-[#171411] dark:text-[#E8DFC8]"
-        onClick={(e) => e.stopPropagation()}>
-        <button type="button" onClick={onClose} aria-label="Close contact dialog"
-          className="absolute right-2 top-2 grid h-11 w-11 cursor-pointer place-items-center rounded-md hover:bg-black/5 focus-visible:outline-2 dark:hover:bg-white/10">
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-        <h2 id="contact-modal-title" className="pr-9 font-display text-3xl font-semibold leading-tight sm:text-4xl">
-          What would you like to spend less time on?
-        </h2>
-        <p className="mt-4 text-base leading-relaxed">
-          Tell us about one task you keep coming back to. We can talk through what should run in the background, what you’d like to review, and when you want to be brought in.
-        </p>
-        <a href={`mailto:${email}`} className="field-cta mt-5 w-full" data-analytics-section="contact-modal">
-          <span>Get in touch</span>
-          <Mail className="h-4 w-4" aria-hidden="true" />
-        </a>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-sm">
-          <span className="min-w-0 [overflow-wrap:anywhere]">{email}</span>
-          <button type="button" onClick={handleCopy} className="min-h-11 cursor-pointer px-2 underline underline-offset-4">
-            {copied ? 'Copied' : 'Copy email'}
-          </button>
-        </div>
-        <img src="/assets/field-notes/ink-envelope.webp" alt="" width={300} height={199}
-          className="mx-auto mt-1 block w-32 sm:w-40" />
       </div>
     </div>
   );

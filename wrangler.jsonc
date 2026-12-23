@@ -29,5 +29,12 @@
       "binding": "MEDIA",
       "bucket_name": "merqato-media"
     }
+  ],
+  "send_email": [
+    {
+      "name": "INQUIRY_EMAIL",
+      "destination_address": "merqato.digital@gmail.com",
+      "allowed_sender_addresses": ["website@merqato.digital"]
+    }
   ]
 }

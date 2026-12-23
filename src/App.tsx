@@ -9,6 +9,7 @@ import {
   ArrowRight,
   ArrowUpDown,
   ChevronDown,
+  CheckCircle2,
   KeyRound,
   MapPin,
   Menu,
@@ -29,7 +30,9 @@ import { storyCovers, storyPath } from './data/storyCovers';
 import { TechStackSection } from './components/TechStackSection';
 import { ServicesSection } from './components/ServicesSection';
 import { GallerySection } from './components/GallerySection';
-import { ContactModal, RssModal } from './components/UtilitiesModal';
+import { RssModal } from './components/UtilitiesModal';
+import { WorkflowInquiryModal } from './components/WorkflowInquiryModal';
+import type { SentWorkflowInquiry } from './data/workflowInquiry';
 import { WorldClockBar } from './components/WorldClockBar';
 import { CATEGORY_LABELS, DEFAULT_SITE_CONFIG } from './data/defaultSite';
 import { AiPlatformEntry, SiteConfig, StoryCategory } from './types/site';
@@ -277,13 +280,14 @@ export default function App() {
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [rssOpen, setRssOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [sentInquiry, setSentInquiry] = useState<SentWorkflowInquiry | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
   adminOpenRef.current=adminOpen;
 
   useEffect(() => {
-    const onClick = (event: MouseEvent) => {
+      const onClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       const anchor = target?.closest('a');
       if (anchor instanceof HTMLAnchorElement) trackAnchorClick(anchor);
@@ -296,6 +300,12 @@ export default function App() {
   useEffect(() => {
     if (contactOpen) trackEvent('contact_modal_open');
   }, [contactOpen]);
+
+  useEffect(() => {
+    if (!sentInquiry) return;
+    const timer = window.setTimeout(() => setSentInquiry(null), 10000);
+    return () => window.clearTimeout(timer);
+  }, [sentInquiry]);
 
   useEffect(() => {
     const isDark = theme === 'dark';
@@ -1095,11 +1105,37 @@ export default function App() {
         onClose={() => setRssOpen(false)}
       />
 
-      <ContactModal
+      <WorkflowInquiryModal
         open={contactOpen}
         email={siteConfig.header.contactEmail}
         onClose={() => setContactOpen(false)}
+        onSuccess={(result) => {
+          setContactOpen(false);
+          setSentInquiry(result);
+        }}
       />
+
+      {sentInquiry && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 left-1/2 z-[120] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-lg border border-[#B9D6C2] bg-[#EEF6F0] px-4 py-3 text-sm leading-relaxed text-[#1D4B2C] shadow-lg dark:border-[#2E5A3C] dark:bg-[#122016] dark:text-[#B7E4C4]"
+        >
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+          <p className="min-w-0 flex-1">
+            Thank you, {sentInquiry.name.split(/\s+/)[0] || sentInquiry.name}. Your request is with us — we’ll reply to {sentInquiry.email}
+            {sentInquiry.whatsapp ? ' or on WhatsApp' : ''} within one business day.
+          </p>
+          <button
+            type="button"
+            onClick={() => setSentInquiry(null)}
+            aria-label="Dismiss confirmation"
+            className="-m-1 grid h-9 w-9 flex-none cursor-pointer place-items-center rounded-md hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4B2C] dark:hover:bg-white/10 dark:focus-visible:outline-[#B7E4C4]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <AdminBackoffice
         open={adminOpen}
