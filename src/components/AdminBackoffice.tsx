@@ -29,6 +29,7 @@ import { SocialPlatformIcon } from './SocialIcons';
 import { TechStackAdminTab } from './TechStackAdminTab';
 import { GalleryAdminTab } from './GalleryAdminTab';
 import { DailyNoteAdminTab } from './DailyNoteAdminTab';
+import { ToolsAdminTab } from './ToolsAdminTab';
 import { adminRememberDays, forgetAdminKey, readAdminKey, saveAdminKey } from '../data/adminSession';
 
 interface AdminBackofficeProps {
@@ -46,7 +47,7 @@ interface AdminBackofficeProps {
   onServerStoriesChanged: () => Promise<void>;
 }
 
-type AdminTab = 'today' | 'stories' | 'stack' | 'gallery' | 'header' | 'footer' | 'backup';
+type AdminTab = 'today' | 'stories' | 'tools' | 'stack' | 'gallery' | 'header' | 'footer' | 'backup';
 
 const ILLUSTRATION_OPTIONS: { value: IllustrationKey; label: string }[] = [
   { value: 'sovereign-node', label: 'Sovereign Node & Gears' },
@@ -554,6 +555,7 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
             [
               { id: 'today', label: 'Daily Note' },
               { id: 'stories', label: `Stories (${stories.length})` },
+              { id: 'tools', label: 'Tools & Solutions' },
               { id: 'stack', label: 'Tech Stack & Logos' },
               { id: 'gallery', label: `Gallery (${config.gallery.images.length})` },
               { id: 'header', label: 'Header & Clocks' },
@@ -1195,6 +1197,11 @@ export const AdminBackoffice: React.FC<AdminBackofficeProps> = ({
                 </div>
               </div>
             </form>
+          )}
+
+          {/* TAB 1b: TOOLS & BUSINESS SOLUTIONS REGISTRY */}
+          {activeTab === 'tools' && (
+            <ToolsAdminTab adminKey={publishingKey} onNotify={notify} />
           )}
 
           {/* TAB 2: HEADER & DIGITAL CLOCKS */}

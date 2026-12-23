@@ -94,7 +94,11 @@ export async function submitWorkflowInquiry(payload: WorkflowInquiryPayload): Pr
 
 export const siteResources = [
   { path: '/llms.txt', label: 'Agent entry point', type: 'text/plain' },
-  { path: '/rss.xml', label: 'RSS feed', type: 'application/rss+xml' },
   { path: '/index.md', label: 'ICM context', type: 'text/markdown' },
+  { path: '/tools.json', label: 'Signed tool registry', type: 'application/json' },
   { path: '/mcp.json', label: 'Capabilities manifest', type: 'application/json' },
+  { path: '/rss.xml', label: 'RSS feed', type: 'application/rss+xml' },
+  { path: '/sitemap.xml', label: 'Sitemap', type: 'application/xml' },
+  { path: '/robots.txt', label: 'Robots', type: 'text/plain' },
+  { path: '/.well-known/security.txt', label: 'Security contact', type: 'text/plain' },
 ] as const;

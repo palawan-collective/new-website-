@@ -1,4 +1,4 @@
-import { ToolsSection } from './components/ToolsSection';
+import { ToolsBand } from './components/ToolsBand';
 import { DailyNoteBand } from './components/DailyNoteBand';
 import { StoryMedia } from './components/StoryMedia';
 import { SiteFooter } from './components/SiteFooter';
@@ -34,7 +34,7 @@ import { WorkflowInquiryModal } from './components/WorkflowInquiryModal';
 import type { SentWorkflowInquiry } from './data/workflowInquiry';
 import { WorldClockBar } from './components/WorldClockBar';
 import { CATEGORY_LABELS, DEFAULT_SITE_CONFIG } from './data/defaultSite';
-import { AiPlatformEntry, SiteConfig, StoryCategory } from './types/site';
+import { AiPlatformEntry, NavLinkItem, SiteConfig, StoryCategory } from './types/site';
 
 const SITE_CONFIG_STORAGE_KEY = 'merqato_site_config_v4';
 const LEGACY_V3_STORAGE_KEY = 'merqato_site_config_v3';
@@ -60,6 +60,30 @@ const DEFAULT_URL_BY_ID = new Map<string, string>(
     .filter((entry) => entry.url)
     .map((entry) => [entry.id, entry.url as string]),
 );
+
+const LEGACY_NAV_IDS = new Set(['nav-dispatch', 'nav-pillars', 'nav-gallery', 'nav-free-tools']);
+const LEGACY_NAV_HREFS = new Set(['#pillars', '#gallery', '#free-tools', '#tools']);
+
+/**
+ * Header navigation is now Field Notes · Services · Tools · Solutions.
+ * Saved configs from before /solutions/ existed (or with legacy section links)
+ * are replaced in memory with the four approved links. Once a saved config
+ * includes /solutions/, admin edits are respected as-is.
+ */
+function normalizeNavLinks(links: NavLinkItem[] | undefined): NavLinkItem[] {
+  const defaults = DEFAULT_SITE_CONFIG.header.navLinks.map((link) => ({ ...link }));
+  if (!Array.isArray(links) || !links.length) return defaults;
+  const hasLegacy = links.some(
+    (link) =>
+      !link ||
+      typeof link.href !== 'string' ||
+      typeof link.label !== 'string' ||
+      LEGACY_NAV_IDS.has(link.id) ||
+      LEGACY_NAV_HREFS.has(link.href),
+  );
+  if (hasLegacy || !links.some((link) => link.href === '/solutions/')) return defaults;
+  return links.map((link) => ({ id: link.id || `nav-${link.href}`, label: link.label, href: link.href }));
+}
 
 function replaceLegacyAiTerm(value: string): string {
   return value.replace(/\bAI\b/g, 'ICM (Interpretable Context Methodology)');
@@ -134,20 +158,9 @@ function loadInitialConfig(): SiteConfig {
             : story
         )
       : DEFAULT_SITE_CONFIG.stories;
-    // One-time v3 -> v4 migration: Gallery nav link after Dispatch, and
-    // 12-hour clocks (owner request; later admin edits in v4 are respected).
-    const migratedNavLinks = [...(parsed.header?.navLinks ?? DEFAULT_SITE_CONFIG.header.navLinks)];
-    if (isPreV4 && !migratedNavLinks.some((link) => link.id === 'nav-gallery')) {
-      const galleryLink = DEFAULT_SITE_CONFIG.header.navLinks.find((l) => l.id === 'nav-gallery');
-      if (galleryLink) {
-        const dispatchIdx = migratedNavLinks.findIndex((l) => l.id === 'nav-dispatch');
-        if (dispatchIdx >= 0) migratedNavLinks.splice(dispatchIdx + 1, 0, galleryLink);
-        else migratedNavLinks.push(galleryLink);
-      }
-    }
-    if (!migratedNavLinks.some(link => link.href === '#tools')) {
-      migratedNavLinks.unshift({ id: 'nav-tools', label: 'Tools', href: '#tools' });
-    }
+    // Header navigation: legacy saved links (before /tools/ and /solutions/)
+    // fall back to the four approved links in memory.
+    const migratedNavLinks = normalizeNavLinks(parsed.header?.navLinks);
     const migratedClock = {
       ...DEFAULT_SITE_CONFIG.clock,
       ...parsed.clock,
@@ -222,10 +235,20 @@ export default function App() {
     const shared=await readConfig();
     if(Object.keys(dirty.current).length)return;
     const hasShared=Object.keys(shared).length>0;
-    const local=legacy.current;
+    const local = legacy.current;
     const hasLocalChanges=keys.some(k=>JSON.stringify(publicPatch(local)[k])!==JSON.stringify(publicPatch(DEFAULT_SITE_CONFIG)[k]));
     setNeedsMigration(!hasShared&&hasLocalChanges);
-    commitConfig({...DEFAULT_SITE_CONFIG,...shared,stories:configRef.current.stories});
+    const sharedHeader = (shared as Partial<SiteConfig>).header;
+    commitConfig({
+      ...DEFAULT_SITE_CONFIG,
+      ...shared,
+      header: {
+        ...DEFAULT_SITE_CONFIG.header,
+        ...sharedHeader,
+        navLinks: normalizeNavLinks(sharedHeader?.navLinks),
+      },
+      stories: configRef.current.stories,
+    });
     serverReady.current=true;
     setConfigSync(hasShared?'Shared settings loaded':'Ready to publish settings');
   };
@@ -986,7 +1009,7 @@ export default function App() {
             </div>
           </div>
           <div className="mx-auto max-w-[1200px] px-5 pb-16 sm:px-8 sm:pb-20">
-            <ToolsSection />
+            <ToolsBand />
             <IcmFilesSection />
           </div>
         </section>

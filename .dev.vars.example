@@ -1,0 +1,18 @@
+# Copy to `.dev.vars` for local Cloudflare Worker development (`npm run dev:worker` / `npm run preview`).
+# `.dev.vars` is gitignored. Production values are Cloudflare Worker secrets, never files in git.
+
+# 4-digit PIN that unlocks Site Admin and authorizes /api/admin/tools (Bearer token).
+# Use a local-only value while developing; set a separate strong secret in production.
+STORY_ADMIN_PIN=1234
+
+# Optional long random token accepted alongside the PIN by the Worker write APIs (min 32 chars).
+STORY_PUBLISH_TOKEN=
+
+# Private P-256 (ES256) JWK used to sign /tools.json. Base64url JSON or raw JSON.
+# Generate and write both lines into `.dev.vars` with:
+#   npm run keygen:signing -- --dev-vars --kid merqato-tools-local
+# Production: npx wrangler secret put TOOLS_SIGNING_JWK
+TOOLS_SIGNING_JWK=
+
+# Optional key id for the JWS header and /.well-known/jwks.json (defaults to jwk.kid).
+TOOLS_SIGNING_KID=

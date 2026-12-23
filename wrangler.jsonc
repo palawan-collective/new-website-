@@ -15,7 +15,21 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/tools",
+      "/tools/*",
+      "/solutions",
+      "/solutions/*",
+      "/tools.json",
+      "/llms.txt",
+      "/index.md",
+      "/mcp.json",
+      "/sitemap.xml",
+      "/robots.txt",
+      "/rss.xml",
+      "/.well-known/*"
+    ]
   },
   "d1_databases": [
     {

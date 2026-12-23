@@ -68,9 +68,9 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
 
         <section aria-labelledby="resource-heading" className="border-y border-current/20 py-5">
           <div className="mb-4">
-            <h2 id="resource-heading" className="font-display text-2xl font-semibold">ICM files</h2>
+            <h2 id="resource-heading" className="font-display text-2xl font-semibold">ICM files &amp; agent links</h2>
             <p className="mt-1 max-w-[70ch] text-sm leading-relaxed">
-              Start with MerQato’s ICM context. It gives your agent our scope, source links, and instructions for a workflow inquiry you can review.
+              Start with MerQato’s ICM context. It gives your agent our scope, source links, and instructions for a workflow inquiry you can review. Every link here is generated from the live registry or published stories.
             </p>
           </div>
           <div className="grid gap-x-6 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
@@ -92,6 +92,8 @@ export function SiteFooter({ config, onAdmin }: { config: SiteConfig; onAdmin: (
             <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#785820] dark:text-[#DBB96E]">Verify our work</span>
             <a href="#timeline" className={`inline-flex min-h-11 items-center text-sm ${textLink}`}>Field notes</a>
             <a href="#gallery" className={`inline-flex min-h-11 items-center text-sm ${textLink}`}>Work photos</a>
+            <a href="/tools.json" className={`inline-flex min-h-11 items-center font-mono text-xs ${textLink}`}>/tools.json</a>
+            <a href="/.well-known/jwks.json" className={`inline-flex min-h-11 items-center font-mono text-xs ${textLink}`}>/.well-known/jwks.json</a>
             <a href="https://github.com/palawan-collective" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center text-sm ${textLink}`}>Source code ↗</a>
             <span className="text-sm opacity-70">Palawan, Philippines — serving clients locally and remotely</span>
           </div>

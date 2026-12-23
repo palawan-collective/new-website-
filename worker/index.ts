@@ -8,6 +8,16 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { discoveryFiles } from '../src/data/discoveryFiles';
 import { STORY_MEDIA_TYPES } from '../src/data/storyMedia';
 import { workflowTasks } from '../src/data/workflowInquiry';
+import {
+  DISCOVERY_TYPES,
+  jwksJson,
+  publicOrigin,
+  securityTxt,
+  serveDiscovery,
+  toolsJson,
+} from './agentFiles';
+import { adminTools, listLiveTools, publicTools } from './registry';
+import { previewTool, toolsPage } from './toolsPages';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -25,6 +35,10 @@ interface Env {
   };
   STORY_PUBLISH_TOKEN?: string;
   STORY_ADMIN_PIN?: string;
+  /** Base64url (or raw JSON) P-256 private JWK used to sign /tools.json. */
+  TOOLS_SIGNING_JWK?: string;
+  /** Optional stable key id published in JWKS and the JWS header. */
+  TOOLS_SIGNING_KID?: string;
 }
 
 const MAX_BODY = 4000;
@@ -369,8 +383,9 @@ function validStory(story: any, publishing: boolean) {
   return problems;
 }
 
-function serveDocument(format: keyof typeof documents, entries?: any[]) {
-  return new Response(discoveryFiles(entries as any)[format], {
+async function serveDocument(format: keyof typeof documents, entries?: any[], env?: Env) {
+  const tools = env ? await listLiveTools(env) : [];
+  return new Response(discoveryFiles(entries as any, tools)[format], {
     status: 200,
     headers: { 'Content-Type': documents[format] + '; charset=utf-8', 'Cache-Control': 'no-store' },
   });
@@ -413,7 +428,7 @@ async function stories(request: Request, env: Env, url: URL) {
         : 'SELECT published AS story FROM site_stories WHERE published IS NOT NULL ORDER BY updated_at DESC',
     ).all();
     const list = (results ?? []).map((row: any) => JSON.parse(row.story));
-    if (format) return serveDocument(format, list);
+    if (format) return serveDocument(format, list, env);
     return json({ stories: list });
   }
 
@@ -741,7 +756,57 @@ export default {
       if (url.pathname === '/api/stories') return await stories(request, env, url);
       if (url.pathname === '/api/site-config') return await siteConfig(request, env);
       if (url.pathname === '/api/workflow-inquiry') return await workflowInquiry(request, env);
+      if (url.pathname === '/api/admin/tools/preview') {
+        if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+        if (!authorized(request, env)) return json({ error: 'Enter a valid publishing key.' }, 401);
+        return await previewTool(request, url);
+      }
+      if (url.pathname === '/api/admin/tools') {
+        if (!authorized(request, env)) return json({ error: 'Enter a valid publishing key.' }, 401);
+        return await adminTools(request, env, url);
+      }
+      if (url.pathname === '/api/tools') {
+        if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405);
+        return await publicTools(env, publicOrigin(url));
+      }
       if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
+
+      // Registry-generated public pages (/tools/, /tools/<slug>/, /solutions/…).
+      const page = await toolsPage(request, env, url);
+      if (page) return page;
+
+      // Agent & discovery files, generated from D1 on every request.
+      if (Object.hasOwn(DISCOVERY_TYPES, url.pathname)) {
+        if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405);
+        const response = await serveDiscovery(env, url.pathname, publicOrigin(url));
+        if (response) {
+          return request.method === 'HEAD'
+            ? new Response(null, { status: response.status, headers: response.headers })
+            : response;
+        }
+      }
+      if (url.pathname === '/tools.json') {
+        if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405);
+        const response = await toolsJson(env, url);
+        return request.method === 'HEAD'
+          ? new Response(null, { status: response.status, headers: response.headers })
+          : response;
+      }
+      if (url.pathname === '/.well-known/jwks.json') {
+        if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405);
+        const response = await jwksJson(env);
+        return request.method === 'HEAD'
+          ? new Response(null, { status: response.status, headers: response.headers })
+          : response;
+      }
+      if (url.pathname === '/.well-known/security.txt') {
+        if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405);
+        const response = securityTxt(url);
+        return request.method === 'HEAD'
+          ? new Response(null, { status: response.status, headers: response.headers })
+          : response;
+      }
+      if (url.pathname.startsWith('/.well-known/')) return json({ error: 'Not found.' }, 404);
     } catch (error) {
       console.error('api failed', url.pathname, error instanceof Error ? error.message : String(error));
       return json({ error: 'The service is temporarily unavailable.' }, 503);

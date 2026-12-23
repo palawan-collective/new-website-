@@ -66,3 +66,37 @@ CREATE INDEX IF NOT EXISTS site_daily_recent ON site_daily_notes (note_date DESC
 CREATE INDEX IF NOT EXISTS site_stories_updated ON site_stories (updated_at DESC);
 CREATE INDEX IF NOT EXISTS site_inquiries_created ON site_inquiries (created_at DESC);
 CREATE INDEX IF NOT EXISTS site_inquiries_ip ON site_inquiries (ip_hash, created_at);
+
+-- Tool registry, change log, and agent request log.
+CREATE TABLE IF NOT EXISTS tools (
+  id TEXT PRIMARY KEY,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'live', 'archived')),
+  draft TEXT NOT NULL,
+  published TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  published_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS tool_change_log (
+  id TEXT PRIMARY KEY,
+  tool_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  actor TEXT NOT NULL DEFAULT 'admin',
+  summary TEXT NOT NULL DEFAULT '',
+  before_json TEXT,
+  after_json TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS agent_request_log (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  kind TEXT NOT NULL,
+  tool_id TEXT NOT NULL DEFAULT '',
+  user_agent TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS tool_change_log_tool ON tool_change_log (tool_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS agent_request_log_created ON agent_request_log (created_at DESC);
