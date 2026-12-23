@@ -65,12 +65,18 @@ export const workflowTasks: WorkflowTask[] = [
 ];
 
 export interface WorkflowInquiryPayload {
-  task: string;
+  tasks: string[];
   description: string;
   name: string;
   email: string;
   whatsapp?: string;
   website?: string;
+}
+
+export interface SentWorkflowInquiry {
+  name: string;
+  email: string;
+  whatsapp: boolean;
 }
 
 export async function submitWorkflowInquiry(payload: WorkflowInquiryPayload): Promise<{ ok: true; id: string }> {

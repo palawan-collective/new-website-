@@ -612,9 +612,16 @@ async function workflowInquiry(request: Request, env: Env): Promise<Response> {
   // Honeypot: real visitors never see or fill this field. Answer as if sent.
   if (cleanText(body?.website, 200)) return json({ ok: true, id: 'ignored' });
 
-  const task = cleanText(body?.task, 60);
-  const taskLabel = workflowTaskLabels.get(task);
-  if (!taskLabel) return json({ error: 'Pick one task so we know where to start.' }, 400);
+  const rawTasks = Array.isArray(body?.tasks)
+    ? body.tasks
+    : (typeof body?.task === 'string' ? [body.task] : []);
+  const taskIds: string[] = Array.from(new Set<string>(
+    (rawTasks as unknown[])
+      .map((value: unknown) => cleanText(value, 60))
+      .filter((value: string) => workflowTaskLabels.has(value)),
+  ));
+  const taskLabels = taskIds.map((value) => workflowTaskLabels.get(value)!).join(', ');
+  if (!taskIds.length) return json({ error: 'Pick at least one task so we know where to start.' }, 400);
 
   const description = cleanText(body?.description, 2000);
   const name = cleanText(body?.name, 120);
@@ -637,11 +644,12 @@ async function workflowInquiry(request: Request, env: Env): Promise<Response> {
     return json({ error: 'Too many requests. Please try again in a few minutes or email us directly.' }, 429);
   }
 
+  const task = taskIds.join(',');
   const id = randomUUID();
   await env.DB.prepare(
     `INSERT INTO site_inquiries (id, task, task_label, description, name, email, whatsapp, ip_hash)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, task, taskLabel, description, name, email, whatsapp, ipHash).run();
+  ).bind(id, task, taskLabels, description, name, email, whatsapp, ipHash).run();
 
   const submittedAt = new Intl.DateTimeFormat('en-PH', {
     dateStyle: 'medium',
@@ -650,11 +658,12 @@ async function workflowInquiry(request: Request, env: Env): Promise<Response> {
   }).format(new Date());
   const whatsappDigits = whatsapp.replace(/\D/g, '');
   const whatsappLink = whatsapp && whatsappDigits.length >= 6 ? `https://wa.me/${whatsappDigits}` : '';
-  const subject = `Workflow inquiry: ${taskLabel} — ${name}`;
+  const subject = `Workflow inquiry: ${taskIds.length > 1 ? `${taskIds.length} tasks` : taskLabels} — ${name}`;
   const text = [
     'New workflow inquiry from the merqato.digital website.',
     '',
-    `Task: ${taskLabel}`,
+    taskIds.length > 1 ? 'Tasks:' : 'Task:',
+    ...taskIds.map((value) => `- ${workflowTaskLabels.get(value)} (${value})`),
     'What they want:',
     description,
     '',
@@ -679,7 +688,8 @@ async function workflowInquiry(request: Request, env: Env): Promise<Response> {
       <div style="height:4px;background:#D6001C;"></div>
       <div style="padding:24px 24px 8px;">
         <p style="margin:0 0 6px;font:600 11px/1.4 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#785820;">MerQato Digital · Workflow inquiry</p>
-        <h1 style="margin:0 0 18px;font:600 28px/1.15 Georgia,serif;color:#161513;">${escapeHtml(taskLabel)}</h1>
+        <h1 style="margin:0 0 10px;font:600 28px/1.15 Georgia,serif;color:#161513;">${escapeHtml(taskIds.length > 1 ? `${taskIds.length} tasks to hand off` : taskLabels)}</h1>
+        <p style="margin:0 0 16px;font:400 14px/1.5 Arial,sans-serif;color:#5A5347;">${taskIds.map((value) => `<span style="display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border:1px solid #D4CBB8;border-radius:999px;background:#FBF7EF;color:#161513;">${escapeHtml(workflowTaskLabels.get(value)!)}</span>`).join('')}</p>
         <div style="padding:14px 16px;border-left:3px solid #D6001C;background:#FBECEE;border-radius:0 6px 6px 0;font:400 16px/1.65 Georgia,serif;color:#161513;white-space:pre-wrap;">${escapeHtml(description)}</div>
       </div>
       <div style="padding:12px 24px 20px;">

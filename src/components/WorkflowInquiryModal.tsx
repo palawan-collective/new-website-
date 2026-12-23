@@ -20,6 +20,7 @@ import {
   submitWorkflowInquiry,
   workflowInquiry,
   workflowTasks,
+  type SentWorkflowInquiry,
   type WorkflowTask,
 } from '../data/workflowInquiry';
 
@@ -27,7 +28,7 @@ interface Props {
   open: boolean;
   email: string;
   onClose: () => void;
-  onSuccess: (result: { name: string; email: string; whatsapp: boolean }) => void;
+  onSuccess: (result: SentWorkflowInquiry) => void;
 }
 
 const TASK_ICONS: Record<string, LucideIcon> = {
@@ -56,7 +57,7 @@ function taskIcon(task: WorkflowTask) {
 }
 
 export const WorkflowInquiryModal: React.FC<Props> = ({ open, email, onClose, onSuccess }) => {
-  const [task, setTask] = useState('');
+  const [tasks, setTasks] = useState<string[]>([]);
   const [description, setDescription] = useState('');
   const [name, setName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
@@ -68,7 +69,8 @@ export const WorkflowInquiryModal: React.FC<Props> = ({ open, email, onClose, on
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
 
-  const selected = workflowTasks.find((item) => item.id === task);
+  const selectedTasks = workflowTasks.filter((item) => tasks.includes(item.id));
+  const selected = selectedTasks[selectedTasks.length - 1];
 
   // Keep the visitor exactly where they were: lock the page without moving it
   // and restore the scroll position and trigger button when the modal closes.
@@ -128,9 +130,14 @@ export const WorkflowInquiryModal: React.FC<Props> = ({ open, email, onClose, on
     }
   };
 
+  const toggleTask = (id: string) => {
+    setTasks((previous) => (previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]));
+    clearError('task');
+  };
+
   const validate = () => {
     const next: Record<string, string> = {};
-    if (!selected) next.task = 'Pick one task so we know where to start.';
+    if (!selectedTasks.length) next.task = 'Pick at least one task so we know where to start.';
     if (description.trim().length < 2) next.description = 'Add a short sentence about what you want to hand off.';
     if (!name.trim()) next.name = 'Add your name so we know who we’re replying to.';
     const trimmedEmail = contactEmail.trim();
@@ -159,7 +166,7 @@ export const WorkflowInquiryModal: React.FC<Props> = ({ open, email, onClose, on
     setFormError('');
     try {
       await submitWorkflowInquiry({
-        task,
+        tasks,
         description: description.trim(),
         name: name.trim(),
         email: contactEmail.trim(),
@@ -167,7 +174,7 @@ export const WorkflowInquiryModal: React.FC<Props> = ({ open, email, onClose, on
         website,
       });
       const result = { name: name.trim(), email: contactEmail.trim(), whatsapp: Boolean(whatsapp.trim()) };
-      setTask('');
+      setTasks([]);
       setDescription('');
       setName('');
       setContactEmail('');
@@ -223,19 +230,22 @@ export const WorkflowInquiryModal: React.FC<Props> = ({ open, email, onClose, on
               {workflowInquiry.title}
             </h2>
             <p className="mt-2 max-w-[54ch] text-sm leading-relaxed text-[#3B362F] sm:text-[15px] dark:text-[#C8BEA8]">
-              Pick one task, add a sentence, and leave your name and email or WhatsApp. We’ll reply with what can run in the background and what needs your review.
+              Pick one or more tasks, add a sentence, and leave your name and email or WhatsApp. We’ll reply with what can run in the background and what needs your review.
             </p>
           </header>
 
           <div className="space-y-5 pt-4 sm:pt-5">
             <fieldset aria-describedby={errors.task ? 'task-error' : undefined}>
               <legend className={`${stepTitle} mb-2.5`}>
-                <span className="text-[#D6001C] dark:text-[#FF5369]">01</span> · Pick the task you want off your plate
+                <span className="text-[#D6001C] dark:text-[#FF5369]">01</span> · Pick the tasks you want off your plate
+                <span className="ml-2 font-sans text-[11px] font-normal normal-case tracking-normal text-[#5A5347] dark:text-[#A89E8A]">
+                  select all that apply{tasks.length > 0 ? ` · ${tasks.length} selected` : ''}
+                </span>
               </legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {workflowTasks.map((item) => {
                   const Icon = taskIcon(item);
-                  const active = task === item.id;
+                  const active = tasks.includes(item.id);
                   return (
                     <label
                       key={item.id}
@@ -246,15 +256,12 @@ export const WorkflowInquiryModal: React.FC<Props> = ({ open, email, onClose, on
                       }`}
                     >
                       <input
-                        type="radio"
-                        name="workflow-task"
+                        type="checkbox"
+                        name="workflow-tasks"
                         value={item.id}
                         checked={active}
                         disabled={busy}
-                        onChange={() => {
-                          setTask(item.id);
-                          clearError('task');
-                        }}
+                        onChange={() => toggleTask(item.id)}
                         className="sr-only"
                       />
                       <span
@@ -275,10 +282,10 @@ export const WorkflowInquiryModal: React.FC<Props> = ({ open, email, onClose, on
                       </span>
                       <span
                         aria-hidden="true"
-                        className={`mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full border ${
+                        className={`mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-[5px] border ${
                           active
                             ? 'border-[#D6001C] bg-[#D6001C] text-white dark:border-[#FF5369] dark:bg-[#FF5369] dark:text-[#1A0B0E]'
-                            : 'border-[#CBBFA8] text-transparent dark:border-[#3A3630]'
+                            : 'border-[#CBBFA8] bg-transparent text-transparent dark:border-[#3A3630]'
                         }`}
                       >
                         <Check className="h-3 w-3" strokeWidth={3} />
