@@ -4,14 +4,25 @@
 // It replaces the Vercel functions and the Neon database with the same
 // behaviour, so the frontend needs no changes.
 
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { discoveryFiles } from '../src/data/discoveryFiles';
 import { STORY_MEDIA_TYPES } from '../src/data/storyMedia';
+import { workflowTasks } from '../src/data/workflowInquiry';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
   DB: any;
   MEDIA: any;
+  INQUIRY_EMAIL?: {
+    send: (message: {
+      to: string | { email: string; name?: string };
+      from: string | { email: string; name?: string };
+      replyTo?: string | { email: string; name?: string };
+      subject: string;
+      text?: string;
+      html?: string;
+    }) => Promise<{ messageId: string }>;
+  };
   STORY_PUBLISH_TOKEN?: string;
   STORY_ADMIN_PIN?: string;
 }
@@ -573,6 +584,142 @@ async function siteConfig(request: Request, env: Env) {
   return json({ ok: true });
 }
 
+/* ---------------------------------------------------------- workflow inquiries */
+
+const workflowTaskLabels = new Map(workflowTasks.map((task) => [task.id, task.label]));
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function cleanText(value: unknown, limit: number) {
+  return typeof value === 'string'
+    ? value.replace(/\r\n?/g, '\n').split('\u0000').join('').trim().slice(0, limit)
+    : '';
+}
+
+async function workflowInquiry(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (Number.isFinite(declared) && declared > 20_000) return json({ error: 'Request too large.' }, 413);
+  const body = await readJson(request);
+
+  // Honeypot: real visitors never see or fill this field. Answer as if sent.
+  if (cleanText(body?.website, 200)) return json({ ok: true, id: 'ignored' });
+
+  const task = cleanText(body?.task, 60);
+  const taskLabel = workflowTaskLabels.get(task);
+  if (!taskLabel) return json({ error: 'Pick one task so we know where to start.' }, 400);
+
+  const description = cleanText(body?.description, 2000);
+  const name = cleanText(body?.name, 120);
+  const email = cleanText(body?.email, 254).toLowerCase();
+  const whatsapp = cleanText(body?.whatsapp, 40);
+
+  if (description.length < 2) return json({ error: 'Add a short sentence about what you want to hand off.' }, 400);
+  if (!name) return json({ error: 'Add your name so we know who we’re replying to.' }, 400);
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) return json({ error: 'Check the email address.' }, 400);
+  if (whatsapp && (!/^[+\d][\d\s().-]{5,29}$/.test(whatsapp) || whatsapp.replace(/\D/g, '').length < 6)) {
+    return json({ error: 'Check the WhatsApp number, or leave it blank.' }, 400);
+  }
+
+  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const ipHash = createHash('sha256').update(ip).digest('hex').slice(0, 32);
+  const recent = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM site_inquiries WHERE ip_hash = ? AND created_at > datetime('now', '-10 minutes')`,
+  ).bind(ipHash).first();
+  if (Number(recent?.n ?? 0) >= 5) {
+    return json({ error: 'Too many requests. Please try again in a few minutes or email us directly.' }, 429);
+  }
+
+  const id = randomUUID();
+  await env.DB.prepare(
+    `INSERT INTO site_inquiries (id, task, task_label, description, name, email, whatsapp, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, task, taskLabel, description, name, email, whatsapp, ipHash).run();
+
+  const submittedAt = new Intl.DateTimeFormat('en-PH', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Manila',
+  }).format(new Date());
+  const whatsappDigits = whatsapp.replace(/\D/g, '');
+  const whatsappLink = whatsapp && whatsappDigits.length >= 6 ? `https://wa.me/${whatsappDigits}` : '';
+  const subject = `Workflow inquiry: ${taskLabel} — ${name}`;
+  const text = [
+    'New workflow inquiry from the merqato.digital website.',
+    '',
+    `Task: ${taskLabel}`,
+    'What they want:',
+    description,
+    '',
+    `Name: ${name}`,
+    `Email: ${email}`,
+    `WhatsApp: ${whatsapp || 'Not provided'}${whatsappLink ? ` (${whatsappLink})` : ''}`,
+    '',
+    `Reply directly to this email to answer ${name} at ${email}.`,
+    `Submitted: ${submittedAt} (Asia/Manila)`,
+    `Reference: ${id}`,
+  ].join('\n');
+
+  const row = (label: string, value: string, href?: string) => `
+    <tr>
+      <td style="padding:8px 16px 8px 0;vertical-align:top;white-space:nowrap;font:600 12px/1.5 Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#785820;">${escapeHtml(label)}</td>
+      <td style="padding:8px 0;vertical-align:top;font:400 15px/1.6 Georgia,serif;color:#161513;">${href ? `<a href="${escapeHtml(href)}" style="color:#B00017;">${escapeHtml(value)}</a>` : escapeHtml(value).replace(/\n/g, '<br>')}</td>
+    </tr>`;
+  const html = `<!doctype html>
+<html><body style="margin:0;padding:0;background:#F5F0E6;">
+  <div style="max-width:640px;margin:0 auto;padding:24px 16px;">
+    <div style="background:#F5F0E6;border:1px solid #D4CBB8;border-radius:12px;overflow:hidden;">
+      <div style="height:4px;background:#D6001C;"></div>
+      <div style="padding:24px 24px 8px;">
+        <p style="margin:0 0 6px;font:600 11px/1.4 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#785820;">MerQato Digital · Workflow inquiry</p>
+        <h1 style="margin:0 0 18px;font:600 28px/1.15 Georgia,serif;color:#161513;">${escapeHtml(taskLabel)}</h1>
+        <div style="padding:14px 16px;border-left:3px solid #D6001C;background:#FBECEE;border-radius:0 6px 6px 0;font:400 16px/1.65 Georgia,serif;color:#161513;white-space:pre-wrap;">${escapeHtml(description)}</div>
+      </div>
+      <div style="padding:12px 24px 20px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+          ${row('Name', name)}
+          ${row('Email', email, `mailto:${email}`)}
+          ${row('WhatsApp', whatsapp || 'Not provided', whatsappLink || undefined)}
+        </table>
+        <p style="margin:14px 0 0;font:400 13px/1.6 Arial,sans-serif;color:#5A5347;">Reply to this email to answer ${escapeHtml(name)} directly at ${escapeHtml(email)}. Submitted ${escapeHtml(submittedAt)} (Asia/Manila).</p>
+      </div>
+    </div>
+    <p style="margin:12px 0 0;text-align:center;font:400 11px/1.5 Arial,sans-serif;color:#8A8172;">Sent from merqato.digital for agent@merqato.digital · Ref ${escapeHtml(id)}</p>
+  </div>
+</body></html>`;
+
+  let emailed = false;
+  let emailError = '';
+  try {
+    if (!env.INQUIRY_EMAIL) throw new Error('INQUIRY_EMAIL binding is not configured.');
+    await env.INQUIRY_EMAIL.send({
+      to: 'merqato.digital@gmail.com',
+      from: { email: 'website@merqato.digital', name: 'MerQato Digital Website' },
+      replyTo: { email, name },
+      subject,
+      text,
+      html,
+    });
+    emailed = true;
+  } catch (error) {
+    emailError = error instanceof Error ? `${(error as any).code ?? ''} ${error.message}`.trim() : String(error);
+    console.error('workflow inquiry email failed', emailError);
+  }
+
+  await env.DB.prepare('UPDATE site_inquiries SET emailed = ? WHERE id = ?').bind(emailed ? 1 : 0, id).run();
+  if (!emailed) {
+    return json({ error: 'Your request was saved, but the email notification failed. Please email agent@merqato.digital directly so we see it right away.' }, 502);
+  }
+  return json({ ok: true, id });
+}
+
 /* -------------------------------------------------------------------- router */
 
 export default {
@@ -583,6 +730,7 @@ export default {
       if (url.pathname === '/api/gallery') return await gallery(request, env, url);
       if (url.pathname === '/api/stories') return await stories(request, env, url);
       if (url.pathname === '/api/site-config') return await siteConfig(request, env);
+      if (url.pathname === '/api/workflow-inquiry') return await workflowInquiry(request, env);
       if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
     } catch (error) {
       console.error('api failed', url.pathname, error instanceof Error ? error.message : String(error));
