@@ -9,6 +9,9 @@ export const CATEGORY_LABELS: Record<StoryCategory | 'all', string> = {
   'permitting-lgu': 'Permits & Governance',
 };
 
+export const ZERO_TELEMETRY_NOTICE =
+  'Open-Source & Zero-Telemetry Notice: Published using open web standards with zero third-party analytics trackers, zero Google or Gemini API keys, and full RSS / Markdown portability.';
+
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   header: {
     brandMain: 'merQato',

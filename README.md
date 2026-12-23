@@ -62,7 +62,7 @@ To enable:
 2. Add `VITE_POSTHOG_KEY` to Vercel production (and `VITE_POSTHOG_HOST` for an EU project; it defaults to `https://us.i.posthog.com`).
 3. Redeploy. Vite inlines `VITE_*` values at build time, so an existing deployment needs a fresh build.
 
-The project key is public by design and is not a secret. Leave `VITE_POSTHOG_KEY` empty to disable analytics. The footer privacy notice is defined in `src/data/defaultSite.ts`.
+The project key is public by design and is not a secret. Leave `VITE_POSTHOG_KEY` empty to disable analytics; the footer notice then reverts to the zero-telemetry text. The footer privacy notice is defined in `src/data/defaultSite.ts`.
 
 ## Daily note
 
