@@ -23,6 +23,7 @@ import {
   type SentWorkflowInquiry,
   type WorkflowTask,
 } from '../data/workflowInquiry';
+import { trackEvent } from '../analytics';
 
 interface Props {
   open: boolean;
@@ -70,9 +71,13 @@ export const WorkflowInquiryModal: React.FC<Props> = ({ open, email, onClose, on
   const triggerRef = useRef<HTMLElement | null>(null);
 
   const selectedTasks = workflowTasks.filter((item) => tasks.includes(item.id));
-  const selected = selectedTasks[selectedTasks.length - 1];
+    const selected = selectedTasks[selectedTasks.length - 1];
 
-  // Keep the visitor exactly where they were: lock the page without moving it
+    useEffect(() => {
+      if (open) trackEvent('contact_modal_open', { placement: 'footer-workflow' });
+    }, [open]);
+
+    // Keep the visitor exactly where they were: lock the page without moving it
   // and restore the scroll position and trigger button when the modal closes.
   useEffect(() => {
     if (!open) return;

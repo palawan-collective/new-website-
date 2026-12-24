@@ -87,6 +87,12 @@ Bindings configured in `wrangler.jsonc`: D1 `DB` (`merqato`), R2 `MEDIA`
 `INQUIRY_EMAIL` (`website@merqato.digital` → `merqato.digital@gmail.com`).
 `STORY_PUBLISH_TOKEN` and `STORY_ADMIN_PIN` are checked by `worker/index.ts`.
 
+## Analytics (PostHog)
+
+The site uses PostHog for aggregate product analytics: pageviews, outbound clicks to tools/partners, contact CTA clicks, and contact modal opens. Autocapture and session recording are off; form values are not captured.
+
+To enable, add `VITE_POSTHOG_KEY` (public project key, starts `phc_`) and optionally `VITE_POSTHOG_HOST` (`https://eu.i.posthog.com` for an EU project; defaults to US) to the build environment, then build and deploy. Vite inlines `VITE_*` values at build time, so an existing deployment needs a fresh build. Leave `VITE_POSTHOG_KEY` empty to disable analytics; the footer notice then falls back to the zero-telemetry text (`src/data/defaultSite.ts`).
+
 `.env.example` remains as a reference for the legacy Vercel handlers in `api/`
 and `vercel.json` (including `DATABASE_URL`). Those files are **not** used by
 the Cloudflare Worker deployment; the Worker reads D1/R2 bindings instead.
@@ -223,23 +229,11 @@ charged or connected automatically.
 
 ## Integration status
 
-- ✅ Cloudflare Worker + D1 + R2 site serving the React SPA, stories, daily
-  notes, gallery, inquiries, admin publishing and discovery feeds.
-- ✅ Tool registry: D1 schema + seed migration, admin **Tools & Solutions** tab,
-  worker-rendered `/tools/`, `/solutions/` and detail pages, signed
-  `/tools.json` (ES256/JWS), `/.well-known/jwks.json`,
-  `/.well-known/security.txt`, `/llms.txt`, `/index.md`, `/mcp.json`,
-  `/sitemap.xml`, `/robots.txt`, `/rss.xml`, plus `npm run verify:agent`.
-- ✅ Local preview verified with the 180-check verifier and browser checks at
-  390 / 768 / 1440 px.
-- ⚠️ `feat/agent-ready` work is local/uncommitted until approved: production
-  still needs the remote `003_tool_registry.sql` migration, `TOOLS_SIGNING_JWK`
-  secret, and a `npm run deploy` after owner approval.
-- ⚠️ No live MCP or A2A endpoint is published yet; Phase 2 (MCP server,
-  `request_quote`, verified-agent logging, agent cards) is planned in
-  [`docs/agent-ready-plan.md`](docs/agent-ready-plan.md) and `/mcp.json` says so.
-- ⚠️ Legacy `api/` Vercel handlers and `vercel.json` remain in the repo but are
-  not part of the Worker deployment.
-- ⚠️ Production build warns that the main JS chunk is > 500 kB (pre-existing);
-  consider code-splitting the SPA later.
+- ✅ Live site runs on Cloudflare Worker + D1 + R2, serving the React SPA, stories, daily notes, gallery, inquiries, admin publishing and discovery feeds.
+- ✅ Tool registry: D1 schema + seed migration, admin **Tools & Solutions** tab, Worker-rendered `/tools/`, `/solutions/` and detail pages, signed `/tools.json` (ES256/JWS), `/.well-known/jwks.json`, `/.well-known/security.txt`, `/llms.txt`, `/index.md`, `/mcp.json`, `/sitemap.xml`, `/robots.txt`, `/rss.xml`, plus `npm run verify:agent`.
+- ✅ Verified locally: 210-check verifier, API lifecycle checks, admin E2E, and browser checks at 390 / 768 / 1440 px. Production check: `npm run verify:agent -- --base https://merqato.digital`.
+- ✅ PostHog analytics (optional; activates when `VITE_POSTHOG_KEY` is set at build time).
+- ⚠️ No live MCP or A2A endpoint is published yet; Phase 2 (MCP server, `request_quote`, verified-agent logging, agent cards) is planned in [`docs/agent-ready-plan.md`](docs/agent-ready-plan.md) and `/mcp.json` says so.
+- ⚠️ Legacy `api/` Vercel handlers and `vercel.json` remain in the repo but are not part of the Worker deployment.
+- ⚠️ Production build warns that the main JS chunk is > 500 kB (pre-existing); consider code-splitting the SPA later.
 - ⚠️ No license file in the repo yet.
