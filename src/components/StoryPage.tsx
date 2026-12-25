@@ -15,9 +15,10 @@ interface StoryPageProps {
   defaultPaperMode: boolean;
   newerStory?: StoryEntry;
   olderStory?: StoryEntry;
+  onOpenContact: () => void;
 }
 
-export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, newerStory, olderStory }) => {
+export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, newerStory, olderStory, onOpenContact }) => {
   const [paperMode, setPaperMode] = useState(defaultPaperMode);
   const [copied, setCopied] = useState(false);
   const [zoomedPhoto, setZoomedPhoto] = useState('');
@@ -229,6 +230,29 @@ export const StoryPage: React.FC<StoryPageProps> = ({ story, defaultPaperMode, n
               ))}
             </dl>
           </div>}
+
+          {/* Next-step CTA */}
+          <section
+            aria-labelledby="story-cta-heading"
+            className="mt-10 rounded-sm border border-current/20 bg-[#ECE4D4] p-5 sm:p-6 dark:border-[#282520] dark:bg-[#0D1117]"
+          >
+            <p className={`font-mono text-[10px] uppercase tracking-[0.22em] ${paperMode ? 'text-[#8A6820]' : 'text-[#C4A35A]'}`}>Next step</p>
+            <h2 id="story-cta-heading" className={`mt-2 font-display text-2xl font-semibold sm:text-3xl ${paperMode ? 'text-[#161513]' : 'text-[#E8DFC8]'}`}>
+              One task you’d hand off every week?
+            </h2>
+            <p className={`mt-2 max-w-[60ch] text-sm leading-relaxed sm:text-base ${paperMode ? 'text-[#322E28]' : 'text-[#CFC6B2]'}`}>
+              Tell us how it works today. We’ll help you figure out what can run in the background and what needs your review.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenContact}
+              data-action="story-workflow-cta"
+              aria-haspopup="dialog"
+              className="field-cta mt-4"
+            >
+              <span>Discuss a workflow</span><ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </section>
         </article>
 
         <nav aria-label="Adjacent stories" className="flex flex-wrap justify-between gap-4 border-t border-current/20 px-6 sm:px-12 py-6">

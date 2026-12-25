@@ -422,16 +422,51 @@ export default function App() {
       );
     }
     return (
-      <StoryPage
-        story={stories[index]}
-        defaultPaperMode={!isDark}
-        newerStory={stories[index - 1]}
-        olderStory={stories[index + 1]}
-      />
-    );
-  }
+          <>
+            <StoryPage
+            story={stories[index]}
+            defaultPaperMode={!isDark}
+            newerStory={stories[index - 1]}
+            olderStory={stories[index + 1]}
+            onOpenContact={() => setContactOpen(true)}
+          />
 
-  return (
+          <WorkflowInquiryModal
+            open={contactOpen}
+            email={siteConfig.header.contactEmail}
+            onClose={() => setContactOpen(false)}
+            onSuccess={(result) => {
+              setContactOpen(false);
+              setSentInquiry(result);
+            }}
+          />
+
+          {sentInquiry && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed bottom-4 left-1/2 z-[120] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-lg border border-[#B9D6C2] bg-[#EEF6F0] px-4 py-3 text-sm leading-relaxed text-[#1D4B2C] shadow-lg dark:border-[#2E5A3C] dark:bg-[#122016] dark:text-[#B7E4C4]"
+            >
+              <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+              <p className="min-w-0 flex-1">
+                Thank you, {sentInquiry.name.split(/\s+/)[0] || sentInquiry.name}. Your request is with us — we’ll reply to {sentInquiry.email}
+                {sentInquiry.whatsapp ? ' or on WhatsApp' : ''} within one business day.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSentInquiry(null)}
+                aria-label="Dismiss confirmation"
+                className="-m-1 grid h-9 w-9 flex-none cursor-pointer place-items-center rounded-md hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4B2C] dark:hover:bg-white/10 dark:focus-visible:outline-[#B7E4C4]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </>
+            );
+          }
+
+          return (
     <div className="min-h-screen bg-[#F5F0E6] text-[#161513] dark:bg-[#080808] dark:text-[#E8DFC8] flex flex-col transition-colors duration-200">
       {/* Header: Unified 3-Zone Navigation + Theme Toggle + Mobile Drawer + Uniform World Digital Clock Bar */}
       <header className="relative z-30 border-b border-[#DED5C3] dark:border-[#1D212B] bg-[#F5F0E6] dark:bg-[#080808] transition-colors">
